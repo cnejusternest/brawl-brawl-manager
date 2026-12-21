@@ -335,6 +335,45 @@ input[type=range]{accent-color:var(--acc)}
   .bacts{order:4;flex-basis:100%}
   .bacts .btn{flex:1;justify-content:center}
 }
+
+/* inbox, laid out like Journey of Wrestling's messages panel */
+.inboxpage{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:900px){.inboxpage{grid-template-columns:minmax(0,1fr)}}
+.jmsgs{padding:0;overflow:hidden}
+.jmsgs .jhead{padding:16px 14px 14px;text-align:center;border-bottom:2px solid #000}
+.jmsgs .jhead h3{margin:0 0 10px;font-size:20px}
+.jchips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:8px}
+.jchip{display:inline-flex;align-items:center;gap:6px;background:var(--key);color:#cfcfcf;border:2px solid #000;padding:4px 10px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:34px}
+.jchip:hover{background:var(--keyH)}
+.jchip[aria-pressed=true]{background:var(--acc);color:#fff}
+.jchip .n{font-weight:600;opacity:.85}
+.jtag{display:inline-block;flex:none;vertical-align:middle}
+.jdec{display:inline-grid;place-items:center;width:13px;height:13px;background:#f5a623;color:#111;font:800 10px/1 system-ui,sans-serif;vertical-align:middle}
+.jsplit{display:grid;grid-template-columns:minmax(150px,34%) minmax(0,1fr);height:min(70vh,640px)}
+.jlist{overflow-y:auto;border-right:2px solid #000;background:#151516}
+.jrow{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #262628;padding:11px 12px;color:var(--ink);cursor:pointer;font:inherit}
+.jrow:hover{background:#1f1f21}
+.jrow[aria-current=true]{background:#33190f;box-shadow:inset 3px 0 0 var(--acc)}
+.jrow b{display:block;font-size:14px;line-height:1.3;color:#f2f2f2}
+.jrow.read b{color:#b9b9b9;font-weight:600}
+.jrow .jtags{display:inline-flex;gap:3px;align-items:center;margin-left:5px;vertical-align:-1px}
+.jrow .from{display:block;font-size:12px;color:#8a8a8a;margin-top:3px}
+.jread{overflow-y:auto;padding:14px}
+.jcard{background:#232325;border:2px solid #000;padding:14px 16px}
+.jdate{color:#8a8a8a;font-size:13px;font-weight:600}
+.jsubj{margin:10px 0 6px;font-size:17px}
+.jbody{font-weight:600;color:#d6d6d6;line-height:1.55;white-space:pre-line;margin:0}
+.jbody .amb{color:#f5a623}
+.jsig{display:flex;align-items:center;gap:6px;color:#8a8a8a;font-size:13px;font-weight:600;margin-top:16px;padding-top:10px;border-top:1px solid #333}
+.jtrash{background:none;border:0;color:#8a8a8a;cursor:pointer;padding:6px;min-width:32px;min-height:32px}
+.jtrash:hover{color:#ef4444}
+.jblue{margin:0;color:var(--acc)}
+@media(max-width:560px){
+  .jsplit{grid-template-columns:116px minmax(0,1fr);height:72vh}
+  .jrow{padding:9px 8px}.jrow b{font-size:13px}.jrow .jtags{display:flex;margin:3px 0 0}
+  .jread{padding:8px}.jcard{padding:10px 11px}.jsubj{font-size:15px}.jbody{font-size:14px}
+  .jchip{padding:3px 8px;font-size:12px;min-height:32px}
+}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script>
@@ -5165,23 +5204,88 @@ function statHof() {
 }
 
 /* ===================== INBOX ===================== */
-VIEWS.inbox = () => {
-  const list = G.inbox.slice().sort((a, b) => (a.done - b.done) || ((b.y * 48 + b.w) - (a.y * 48 + a.w)));
-  return `<div class="row sp"><h2>Inbox</h2><div class="row"><button class="btn sm" data-a="readall">Mark all read</button>${seg('autodec', [['0', 'I decide'], ['1', 'Auto-decide']], G.settings.autoDecide ? '1' : '0')}</div></div>
-  <p class="small muted">Decisions you don't answer are made for you at the end of next week.</p>
-  <div class="grid" style="gap:8px;margin-top:10px">${list.map(m => `<button class="msg ${!m.done ? 'act' : !m.read ? 'new' : ''} ${brandOf(m.sp) ? 'spmsg' : ''}" data-a="msg" data-id="${m.id}">${brandOf(m.sp) ? sponsorLogo(brandOf(m.sp), 36) + '<span style="flex:1;min-width:0">' : ''}<div class="row sp"><b>${esc(m.subject)}</b><span class="tiny muted">${dateStr(m.w, m.y)}</span></div><span class="small muted">${esc(m.from)}${!m.done ? ' · needs a decision' : m.choices ? ' · ' + esc(m.choices[m.chosen] ? m.choices[m.chosen].label : '') : ''}</span>${brandOf(m.sp) ? '</span>' : ''}</button>`).join('') || '<div class="empty">Nothing here.</div>'}</div>`;
+/* ===================== INBOX ===================== */
+// Laid out like Journey of Wrestling's messages panel: filter chips, a narrow list of
+// subjects with coloured tags, and the open message beside it.
+const MCATS = {
+  owner: { label: 'Owner', col: '#f5b301' },
+  staff: { label: 'Staff', col: '#2bb24c' },
+  player: { label: 'Players', col: '#3b9cff' },
+  spons: { label: 'Sponsors', col: '#b77cf2' },
+  orgs: { label: 'Orgs', col: '#d9d9d9' },
+  league: { label: 'League', col: '#22c6d9' }
 };
+const STAFF_FROM = ['Analyst', 'Assistant', 'Medical', 'Academy', 'Partnerships', 'Content team', 'Social team', 'Team house', 'Bootcamp Korea', 'Coach', 'Scout'];
+function mcat(m) {
+  if (m.from === 'Owner' || m.from === 'Board') return 'owner';
+  if (m.sp || (G.spons && Object.values(G.spons).some(b => b.name === m.from)) || (userTeam().sponsors || []).some(d => d.name === m.from)) return 'spons';
+  if (Object.values(G.teams).some(t => t.name === m.from)) return 'orgs';
+  if (m.pid || Object.values(G.players).some(p => p.teamId === G.userTid && p.tag === m.from)) return 'player';
+  if (STAFF_FROM.includes(m.from)) return 'staff';
+  return 'league';
+}
+const mtag = col => `<svg class="jtag" width="9" height="12" viewBox="0 0 9 12" aria-hidden="true"><path d="M0 0h9v12L4.5 8.5 0 12z" fill="${col}"/></svg>`;
+const mdot = '<svg class="jtag" width="9" height="9" viewBox="0 0 9 9" aria-hidden="true"><circle cx="4.5" cy="4.5" r="4" fill="#ef4444"/></svg>';
+const mdec = '<span class="jdec" aria-hidden="true">!</span>';
+function mwhen(m) {
+  const d = (G.year * 48 + G.week) - (m.y * 48 + m.w);
+  return d <= 0 ? 'This week' : d === 1 ? 'Last week' : dateStr(m.w, m.y);
+}
+// key figures stand out in amber, like the goals in JoW's owner messages
+function mbody(t) { return esc(t).replace(/\$[\d.,]+[kKmM]?(\/month)?(\s+per month)?/g, '<b class="amb">$&</b>'); }
+function minboxList() {
+  const list = G.inbox.slice().sort((a, b) => (a.done - b.done) || ((b.y * 48 + b.w) - (a.y * 48 + a.w)));
+  const f = S.mFil || 'all';
+  return list.filter(m => f === 'all' ? true : f === 'unread' ? !m.read : f === 'dec' ? !m.done : mcat(m) === f);
+}
+VIEWS.inbox = () => {
+  const f = S.mFil || 'all', shown = minboxList();
+  let sel = shown.find(m => m.id === S.mSel) || shown[0] || null;
+  if (sel) { S.mSel = sel.id; if (!sel.read) { sel.read = true; S.after = renderBar; } }
+  const unread = G.inbox.filter(m => !m.read).length, dec = G.inbox.filter(m => !m.done).length;
+  const chip = (v, label, extra) => `<button class="jchip" data-a="mfil" data-v="${v}" aria-pressed="${f === v}">${label}${extra || ''}</button>`;
+  const chips = chip('all', 'All') + chip('unread', 'Unread', mdot + (unread ? `<span class="n">${unread}</span>` : '')) + chip('dec', 'Decisions', mdec + (dec ? `<span class="n">${dec}</span>` : ''))
+    + Object.entries(MCATS).map(([k, c]) => chip(k, c.label, mtag(c.col))).join('');
+  const row = m => { const c = mcat(m); return `<button class="jrow ${m.read ? 'read' : 'unread'}" data-a="msel" data-id="${m.id}" aria-current="${sel && sel.id === m.id}"><b>${esc(m.subject)}<span class="jtags">${m.read ? '' : mdot}${m.done ? '' : mdec}${mtag(MCATS[c].col)}</span></b><span class="from">${esc(m.from)}</span></button>`; };
+  let reader = '<div class="empty">No messages here.</div>';
+  if (sel) {
+    const m = sel, c = mcat(m), mb = brandOf(m.sp);
+    reader = `<div class="jcard"><div class="row sp"><span class="jdate">${mwhen(m)}</span>${m.done ? `<button class="jtrash" data-a="mdel" data-id="${m.id}" aria-label="Delete this message" title="Delete">${TRASH_SVG}</button>` : '<span class="chip warn">Needs a decision</span>'}</div>
+      ${mb ? `<div class="who" style="margin:10px 0 4px">${sponsorLogo(mb, 48)}<div><b>${esc(m.from)}</b><div class="tiny muted">${mb.cc ? flag(mb.cc, 12) + ' ' : ''}${esc(brandSub(mb))}</div></div></div>` : ''}
+      <h3 class="jsubj">${esc(m.subject)}</h3><p class="jbody">${mbody(m.body)}</p>
+      ${m.pid && P(m.pid) ? `<p><button class="btn sm ghost" data-a="player" data-id="${m.pid}">View ${esc(P(m.pid).tag)}</button></p>` : ''}
+      ${m.choices ? (m.done ? `<p class="muted small">You chose: <b>${esc(m.choices[m.chosen] ? m.choices[m.chosen].label : '-')}</b></p>` : `<div class="row" style="margin-top:12px">${m.choices.map((ch, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="choose" data-id="${m.id}" data-i="${i}">${esc(ch.label)}</button>`).join('')}</div>`) : ''}
+      <div class="jsig">${mtag(MCATS[c].col)} ${esc(m.from)} · ${MCATS[c].label}</div></div>`;
+  }
+  const u = userTeam(), wi = curInfo(), nf = nextFixtureInfo();
+  const oppId = nf.m ? (nf.m.a === u.id ? nf.m.b : nf.m.a) : nf.a ? (nf.a === u.id ? nf.b : nf.a) : null, opp = oppId && T(oppId);
+  return `<div class="inboxpage"><section class="card jmsgs" aria-label="Messages">
+    <div class="jhead"><h3>Messages</h3><div class="jchips">${chips}</div>
+    <div class="jchips"><button class="btn sm" data-a="readall">Mark all read</button><button class="btn sm" data-a="mdelread">Delete read</button><button class="btn sm" data-a="mdelall">Delete all</button></div></div>
+    <div class="jsplit"><div class="jlist">${shown.map(row).join('') || '<div class="empty small">Nothing here.</div>'}</div><div class="jread" id="jread">${reader}</div></div></section>
+  <div class="grid" style="gap:16px;align-content:start">
+    <div class="card"><div class="row sp"><h3 class="jblue">Upcoming</h3><span class="muted small">${dateStr()}</span></div>
+      <p style="margin:10px 0 4px"><b>${esc(wi.name)}</b></p>
+      ${opp ? `<div class="who" style="margin-top:10px">${badge(opp, 34)}<div><b>vs ${esc(opp.name)}</b><div class="tiny muted">${esc(nf.m ? nf.m.stage + ' · Best of ' + nf.m.bo : nf.stage || '')}</div></div></div>` : '<p class="muted small">No match for you this week.</p>'}
+      <button class="btn sm pri" data-a="advance" style="margin-top:12px">${nf.m ? 'Go to match' : 'Advance'}</button></div>
+    <div class="card"><h3 class="jblue">Decisions</h3><p class="small muted" style="margin:6px 0 10px">Anything you don't answer is decided for you at the end of next week. Messages that still need a decision can't be deleted.</p>${seg('autodec', [['0', 'I decide'], ['1', 'Auto-decide']], G.settings.autoDecide ? '1' : '0')}</div>
+  </div></div>`;
+};
+const TRASH_SVG = '<svg width="14" height="15" viewBox="0 0 14 15" aria-hidden="true"><path fill="currentColor" d="M5 0h4l1 1h4v2H0V1h4zM1 4h12l-1 11H2zm3 2v7h1.5V6zm4.5 0v7H10V6z"/></svg>';
+ACT.mfil = d => { S.mFil = d.v; S.mSel = null; render(); };
+ACT.msel = d => { S.mSel = d.id; render(); const r = $('jread'); if (r) r.scrollTop = 0; };
 ACT.readall = () => { G.inbox.forEach(m => m.read = true); render(); };
 ACT.autodec = d => { G.settings.autoDecide = d.v === '1'; render(); };
-ACT.msg = d => {
-  const m = G.inbox.find(x => x.id === d.id); if (!m) return;
-  m.read = true;
-  const mb = brandOf(m.sp);
-  modal(`<div class="row sp">${mb ? `<div class="who">${sponsorLogo(mb, 56)}<div><b>${esc(m.from)}</b><div class="tiny muted">${mb.cc ? flag(mb.cc, 12) + ' ' : ''}${esc(brandSub(mb))} · ${dateStr(m.w, m.y)}</div></div></div>` : `<span class="small muted">${esc(m.from)} · ${dateStr(m.w, m.y)}</span>`}${closeBtn}</div><h3 style="margin:8px 0">${esc(m.subject)}</h3><p>${esc(m.body)}</p>
-  ${m.pid && P(m.pid) ? `<p><button class="btn sm ghost" data-a="player" data-id="${m.pid}">View ${esc(P(m.pid).tag)}</button></p>` : ''}
-  ${m.choices ? (m.done ? `<p class="muted">You chose: <b>${esc(m.choices[m.chosen] ? m.choices[m.chosen].label : '-')}</b></p>` : `<div class="row" style="margin-top:12px">${m.choices.map((c, i) => `<button class="btn ${i === 0 ? 'pri' : ''}" data-a="choose" data-id="${m.id}" data-i="${i}">${esc(c.label)}</button>`).join('')}</div>`) : ''}`);
-  renderBar();
+ACT.mdel = d => { G.inbox = G.inbox.filter(m => m.id !== d.id || !m.done); S.mSel = null; render(); toast('Message deleted.'); };
+ACT.mdelread = () => { const n = G.inbox.length; G.inbox = G.inbox.filter(m => !m.done || !m.read); render(); toast(`${n - G.inbox.length} read message${n - G.inbox.length === 1 ? '' : 's'} deleted.`); };
+ACT.mdelall = () => {
+  const n = G.inbox.filter(m => m.done).length;
+  if (!n) { toast('Nothing to delete: only messages that need a decision are left.'); return; }
+  modal(`<h3>Delete all messages?</h3><p>This deletes ${n} message${n === 1 ? '' : 's'}. Messages that still need a decision stay.</p><div class="row" style="margin-top:12px"><button class="btn pri" data-a="mdelallyes">Delete ${n}</button><button class="btn ghost" data-a="close">Cancel</button></div>`);
 };
+ACT.mdelallyes = () => { G.inbox = G.inbox.filter(m => !m.done); S.mSel = null; closeModal(); render(); toast('Messages deleted.'); };
+// opening a message from anywhere (Home, Club…) jumps to it in the inbox
+ACT.msg = d => { S.mSel = d.id; S.mFil = 'all'; closeModal(); if (S.view !== 'inbox') ACT.go({ v: 'inbox' }); else render(); };
 ACT.choose = d => { const m = G.inbox.find(x => x.id === d.id); applyChoice(m, +d.i); closeModal(); render(); toast('Done.'); };
 
 /* ===================== MENU ===================== */
