@@ -1,0 +1,44 @@
+name: Bug report
+description: Something broke, froze or looks wrong
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you see, and what did you expect instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      description: The steps that led to it, such as "Club → Sponsors → signed an offer → the page went blank".
+      placeholder: |
+        1.
+        2.
+        3.
+  - type: input
+    id: when
+    attributes:
+      label: In-game date and team
+      placeholder: "Feb wk 3, 2027, Crow's Nest Esports"
+  - type: dropdown
+    id: device
+    attributes:
+      label: Device
+      options:
+        - Computer
+        - Phone
+        - Tablet
+  - type: input
+    id: browser
+    attributes:
+      label: Browser
+      placeholder: Chrome, Safari, Firefox, Edge…
+  - type: textarea
+    id: files
+    attributes:
+      label: Screenshots or save file
+      description: Drag screenshots here. For save problems, attach the .rcm file from Menu → Export save file.
