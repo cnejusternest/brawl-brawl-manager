@@ -2,7 +2,9 @@
 
 An esports manager game for a Brawl-style 3v3 scene. You run an org through the Pro Circuit and the Challengers leagues: sign players, draft heroes, chase sponsors, and try to reach the World Finals.
 
-**Play it:** open the game page for this repo (the link is under "About" on the right, once GitHub Pages is on). It runs in any modern browser on desktop or phone. There's nothing to install and no account to make.
+**▶ Play it: https://cnejusternest.github.io/brawl-brawl-manager/**
+
+It runs in any modern browser on desktop or phone. There's nothing to install and no account to make.
 
 ## What's in it
 
