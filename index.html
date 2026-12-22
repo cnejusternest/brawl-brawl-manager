@@ -374,6 +374,23 @@ input[type=range]{accent-color:var(--acc)}
   .jread{padding:8px}.jcard{padding:10px 11px}.jsubj{font-size:15px}.jbody{font-size:14px}
   .jchip{padding:3px 8px;font-size:12px;min-height:32px}
 }
+
+/* guided tour */
+#tour{position:fixed;inset:0;z-index:300}
+#tour[hidden]{display:none}
+#tour .tblock{position:absolute;inset:0}
+#tour .thole{position:fixed;border:2px solid var(--acc);box-shadow:0 0 0 200vmax rgba(0,0,0,.62);transition:top .25s ease,left .25s ease,width .25s ease,height .25s ease;pointer-events:none}
+#tour .tcard{position:fixed;left:50%;top:40%;width:min(380px,calc(100vw - 24px));background:var(--card);border:2px solid #000;box-shadow:6px 6px 0 #000;padding:16px 18px;transition:top .25s ease,left .25s ease}
+#tour .tcard h3{margin:12px 0 6px;font-size:18px}
+#tour .tcard p{margin:0 0 14px;line-height:1.55;color:#d2d2d2}
+#tour .tskip{background:none;border:0;color:#8a8a8a;font:inherit;font-size:13px;text-decoration:underline;cursor:pointer;padding:8px 4px;min-height:36px}
+#tour .tskip:hover{color:#f2f2f2}
+#tour .tdots{display:flex;gap:4px;margin-top:12px}
+#tour .tdots i{flex:1;height:3px;background:#333}
+#tour .tdots i.done{background:#7a3a1c}
+#tour .tdots i.on{background:var(--acc)}
+@media(max-width:639px){#tour .tcard{left:12px;right:12px;bottom:12px;top:auto;width:auto}}
+@media(prefers-reduced-motion:reduce){#tour .thole,#tour .tcard{transition:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script>
@@ -4273,6 +4290,7 @@ function render() {
   let html;
   try { html = v(); } catch (e) { console.error(e); html = `<div class="empty">Something went wrong drawing this screen (${esc(e.message)}). <button class="btn sm" data-a="home">Back to home</button></div>`; }
   $('view').innerHTML = html;
+  if (S.tour) requestAnimationFrame(() => tourPlace(false));
   if (S.after) { const f = S.after; S.after = null; f(); }
 }
 function pendingCount() { return G ? G.inbox.filter(m => !m.done).length : 0; }
@@ -4517,10 +4535,10 @@ VIEWS.title = () => {
   const sl = slots(), last = sl[0];
   const scns = readIdx('rcm.scn.idx');
   const news = [
-    ['Real scenes', 'Dec 21st, 2026', 'Player nationalities follow the real scenes: Spain, DACH and France lead EMEA, Japan and Korea lead Asia-Pacific, Brazil leads South America. Teams have a home country.'],
-    ['Brawler-style heroes', 'Dec 21st, 2026', 'All 67 heroes now have names that nod to real brawlers, each in a matching role. You can also search for any org when you start a career.'],
-    ['Sponsors with logos', 'Dec 21st, 2026', 'Made-up brands with random logos sponsor every team. Local businesses, regional brands and global brands, one per industry.'],
-    ['A new meta every season', 'Dec 21st, 2026', 'Each new season reshuffles the tier list: an S hero can drop to B and a C hero can climb to A.']
+    ['A chill guided tour', 'Dec 22nd, 2026', 'Loco the sloth shows new managers around the game. Replay it any time from Menu.'],
+    ['Every hero, a new look', 'Dec 22nd, 2026', 'All 67 heroes have their own original character art.'],
+    ['New inbox', 'Dec 22nd, 2026', 'Messages with filters, coloured tags and a reading pane, plus skin tones and hair that follow each player\'s country.'],
+    ['Real scenes', 'Dec 21st, 2026', 'Player nationalities follow the real scenes: Spain, DACH and France lead EMEA, Japan and Korea lead Asia-Pacific, Brazil leads South America. Teams have a home country.']
   ];
   return `<div class="jow">
   <nav class="jnav" aria-label="Main menu"><button class="jbtn" data-a="newgame">New Game</button>${last ? `<button class="jbtn" data-a="load" data-id="${esc(last.id)}">Continue</button>` : ''}<button class="jbtn" data-a="editor">Create</button><button class="jbtn" data-a="importsave">Import Save</button></nav>
@@ -4672,6 +4690,8 @@ ACT.ngstart = () => {
   saveGame(true);
   render();
   toast('Career started. It autosaves every week.');
+  // first career on this device: Loco offers a quick tour
+  if (!tourSeen()) setTimeout(() => { if (G && !S.tour) tourOpen(0); }, 600);
 };
 
 /* ===================== HOME ===================== */
@@ -5736,6 +5756,7 @@ VIEWS.menu = () => {
     <div class="row" style="margin-top:10px"><button class="btn pri" data-a="save">Save</button><button class="btn" data-a="saveas">Save as new slot</button></div>
     <div class="row" style="margin-top:10px"><button class="btn" data-a="export">Export save file</button><button class="btn" data-a="importsave">Import save</button></div>
     <p class="tiny muted">Autosave ${G.settings.autosave ? 'is on (every week)' : 'is off'}.</p></div>
+  <div class="card"><h3>Tour</h3><p class="small muted" style="margin:6px 0 12px">New here, or want a refresher? Loco the sloth can show you around in a couple of minutes.</p><button class="btn" data-a="tour">Take the tour</button></div>
   <div class="card"><h3>Cloud saves</h3><div id="cloudbox"><p class="muted small">Checking…</p></div></div>
   <div class="card"><h3>Settings</h3><div class="field">Play-by-play speed${seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']], G.settings.speed)}</div>
     <div class="field" style="margin-top:10px">Autosave${seg('autos', [['1', 'On'], ['0', 'Off']], G.settings.autosave ? '1' : '0')}</div>
@@ -5970,6 +5991,106 @@ function start(d) {
   if (hot && hot.snapshot) hot.snapshot(() => ({ slot: G && G.slot ? G.slot : null }));
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 }
+/* ===================== TOUR ===================== */
+// A chill guided tour with Loco, the moss sloth: each step opens a screen, highlights one part
+// of it and explains it in a sentence or two. Skip any time; replay it from Menu.
+const TOUR = [
+  { v: 'home', title: 'Hey, I\'m Loco', text: 'I\'ll show you around. It only takes a couple of minutes, and there\'s no rush. You can skip any time and find this tour again in Menu.', first: true },
+  { v: 'home', t: '#barinfo .bstats', title: 'Your org at a glance', text: 'Your team, your world ranking, today\'s date and your money. Keep an eye on the cash: salaries come out every month.' },
+  { v: 'home', t: '#barinfo .bacts', title: 'Moving time forward', text: 'Advance plays one week. Sim… skips ahead several weeks at once. Both stop when you have a match or a decision to make, so you never miss anything.' },
+  { v: 'home', t: '#tabs', title: 'Where everything lives', text: 'These tabs hold the whole game. Let\'s take a quick look at each one.' },
+  { v: 'home', t: '#view .fixture, #view .card', title: 'Home', text: 'Home shows this week: your next match, the latest news and anything that needs you.' },
+  { v: 'squad', sub: ['squad', 'roster'], t: '#view table', title: 'Squad', text: 'Your players. The top three are your starters; use the arrows to change who plays. Click a name to see their stats, change their look or offer a new contract.' },
+  { v: 'squad', sub: ['squad', 'roster'], t: '#view .panel', title: 'Registration', text: 'Before each split your first three eligible players get registered. This box tells you who\'s in and when it locks.' },
+  { v: 'squad', sub: ['squad', 'tactics'], t: '#view .subtabs', title: 'Tactics & training', text: 'Pick what your team trains and which heroes each player focuses on. Staff and Facilities are right next to it.' },
+  { v: 'match', t: '#view > :first-child', title: 'Match', text: 'On match day the draft happens here: ban heroes, then pick. Go for heroes your players are good at and that are strong in the meta, then watch the maps play out.' },
+  { v: 'comp', sub: ['comp', 'events'], t: '#view .subtabs', title: 'Compete', text: 'Every event, the Pro Circuit and Challengers tables, the world ranking and the rulebook. Events shows what\'s coming up.' },
+  { v: 'market', sub: ['market', 'fa'], t: '#view table', title: 'Market', text: 'Free agents and players at other orgs. Sign someone or make an offer, but watch the salaries.' },
+  { v: 'club', sub: ['club', 'spons'], t: '#view .grid', title: 'Club & sponsors', text: 'Your money lives here. Sponsors pay every month, one per industry. Your owner\'s goals are in the Owner tab.' },
+  { v: 'stats', sub: ['stats', 'meta'], t: '#view .subtabs', title: 'Stats & the meta', text: 'Leaders, records and the hero tier list. The meta shifts every season, so have a look before a big draft.' },
+  { v: 'inbox', t: '#view .jmsgs', title: 'Inbox', text: 'Offers, news from your staff and decisions land here. Answer them yourself, or switch on Auto-decide and let your staff handle it.' },
+  { v: 'menu', t: '#view .grid', title: 'Menu', text: 'Save, export your save file, change settings, and replay this tour whenever you like.' },
+  { v: 'home', title: 'You\'re all set', text: 'A good first week: check your starters in Squad, sign a sponsor from your Inbox, then press Advance. Take it easy and have fun!', last: true }
+];
+const TOUR_KEY = 'bbm.tourSeen';
+const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY); } catch (e) { return !!S.tourSeen; } };
+const tourMark = () => { S.tourSeen = true; try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) { /* storage can be off */ } };
+function tourEl() {
+  let el = $('tour');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'tour'; el.hidden = true;
+    el.innerHTML = '<div class="tblock"></div><div class="thole"></div><div class="tcard" role="dialog" aria-modal="true" aria-labelledby="tourttl"></div>';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function tourOpen(i) {
+  if (!G) return;
+  S.tour = { i: i || 0 };
+  tourEl().hidden = false;
+  tourGo();
+}
+function tourEnd() {
+  S.tour = null; tourMark();
+  const el = $('tour'); if (el) el.hidden = true;
+}
+function tourGo() {
+  const st = TOUR[S.tour.i];
+  closeModal();
+  if (st.sub) S.sub[st.sub[0]] = st.sub[1];
+  if (st.v && (S.view !== st.v || st.sub)) { S.view = st.v; window.scrollTo(0, 0); render(); }
+  else if (!st.t) window.scrollTo(0, 0);
+  const el = tourEl(), card = el.querySelector('.tcard'), n = TOUR.length;
+  card.innerHTML = `<div class="who"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">${HERO_ART.moss('#386641', '#f2e8cf')}</svg><div><b>Loco</b><div class="tiny muted">${st.first || st.last ? 'Your guide' : `Tour · ${S.tour.i} of ${n - 2}`}</div></div></div>
+    <h3 id="tourttl">${esc(st.title)}</h3><p>${esc(st.text)}</p>
+    <div class="row sp"><div class="row">${st.first ? '' : '<button class="btn sm ghost" data-a="tback">Back</button>'}<button class="btn sm pri" data-a="tnext">${st.first ? 'Show me around' : st.last ? 'Let\'s play' : 'Next'}</button></div>${st.last ? '' : `<button class="tskip" data-a="tskip">${st.first ? 'Maybe later' : 'Skip tour'}</button>`}</div>
+    <div class="tdots" aria-hidden="true">${TOUR.map((_, k) => `<i class="${k === S.tour.i ? 'on' : k < S.tour.i ? 'done' : ''}"></i>`).join('')}</div>`;
+  requestAnimationFrame(() => { tourPlace(true); const b = card.querySelector('[data-a=tnext]'); if (b) b.focus({ preventScroll: true }); });
+}
+function tourTarget(sel) {
+  if (!sel) return null;
+  return Array.from(document.querySelectorAll(sel)).find(x => { const r = x.getBoundingClientRect(); return r.width > 0 && r.height > 0; }) || null;
+}
+function tourPlace(scroll) {
+  if (!S.tour) return;
+  const st = TOUR[S.tour.i], el = tourEl(), hole = el.querySelector('.thole'), card = el.querySelector('.tcard');
+  const tgt = tourTarget(st.t), vw = window.innerWidth, vh = window.innerHeight, small = vw < 640;
+  if (tgt && scroll) {
+    const r0 = tgt.getBoundingClientRect();
+    if (r0.top < 70 || r0.bottom > vh - (small ? 260 : 40)) window.scrollBy(0, r0.top - (small ? 80 : Math.max(80, vh * .22)));
+  }
+  card.style.cssText = '';
+  if (!tgt) {
+    hole.style.cssText = `top:${vh / 2}px;left:${vw / 2}px;width:0;height:0;border-width:0`;
+    if (!small) card.style.cssText = `left:${Math.max(12, (vw - card.offsetWidth) / 2)}px;top:${Math.max(12, (vh - card.offsetHeight) / 2)}px`;
+    return;
+  }
+  const r = tgt.getBoundingClientRect(), pad = 6;
+  const top = Math.max(4, r.top - pad), left = Math.max(4, r.left - pad);
+  const w = Math.min(vw - 8, r.right + pad) - left, h = Math.min(vh - 4, r.bottom + pad) - top;
+  hole.style.cssText = `top:${top}px;left:${left}px;width:${w}px;height:${h}px`;
+  if (small) return; // on phones the card sits at the bottom of the screen
+  const cw = card.offsetWidth, ch = card.offsetHeight;
+  let cy = top + h + 14;
+  if (cy + ch > vh - 12) cy = top - ch - 14;
+  if (cy < 12) cy = Math.min(vh - ch - 12, Math.max(12, top + 24));
+  const cx = Math.min(vw - cw - 12, Math.max(12, left));
+  card.style.cssText = `left:${cx}px;top:${cy}px`;
+}
+ACT.tour = () => tourOpen(0);
+ACT.tnext = () => { if (!S.tour) return; if (S.tour.i >= TOUR.length - 1) { tourEnd(); S.view = 'home'; render(); toast('Enjoy the game. Loco is in Menu if you need him.'); return; } S.tour.i++; tourGo(); };
+ACT.tback = () => { if (!S.tour || S.tour.i <= 0) return; S.tour.i--; tourGo(); };
+ACT.tskip = () => { const first = S.tour && S.tour.i === 0; tourEnd(); toast(first ? 'No problem. The tour is in Menu whenever you want it.' : 'Tour closed. You can replay it from Menu.'); };
+document.addEventListener('keydown', e => {
+  if (!S.tour) return;
+  if (e.key === 'Escape') { e.preventDefault(); ACT.tskip(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); ACT.tnext(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); ACT.tback(); }
+});
+let tourRaf = 0;
+const tourRe = () => { if (!S.tour || tourRaf) return; tourRaf = requestAnimationFrame(() => { tourRaf = 0; tourPlace(false); }); };
+window.addEventListener('resize', tourRe);
+window.addEventListener('scroll', tourRe, { passive: true });
 })();
 </script>
 </body>
