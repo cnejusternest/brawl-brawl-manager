@@ -394,6 +394,33 @@ const POSE_NAMES = ['Hands behind', 'Crossed arms', 'Shaka'];
 const WOMEN_SHARE = 0.2; // 80% men, 20% women
 const SKIN_TONES = ['#f7dcc8', '#efc6a8', '#e2b08c', '#d09a72', '#b47b52', '#94613d', '#74472b', '#56321e', '#3d2416'];
 const HAIR_COLORS = [['#1c1a1a', 'Black', 24], ['#3a2416', 'Dark brown', 22], ['#5c3a22', 'Brown', 15], ['#8b5e34', 'Light brown', 9], ['#c9a063', 'Dark blond', 7], ['#ead08a', 'Blond', 6], ['#a4412b', 'Ginger', 5], ['#cfcfd4', 'Platinum', 3], ['#2f6fe0', 'Blue', 3], ['#e05aa8', 'Pink', 3], ['#35b46d', 'Green', 2], ['#8e5ae8', 'Purple', 2], ['#ff7a1a', 'Orange', 1]];
+// What players look like depends on where they're from. s = how often each skin tone appears
+// (lightest to darkest, as in SKIN_TONES); c = natural hair colours (black, dark brown, brown,
+// light brown, dark blond, blond, ginger). Every country keeps some variety. Dyed hair is
+// equally common everywhere.
+const LOOK_GROUPS = {
+  north: { s: [30, 34, 22, 8, 3, 1.5, 1, .5, .3], c: [6, 16, 18, 18, 18, 20, 4] },
+  west: { s: [22, 26, 20, 11, 7, 5, 4, 3, 2], c: [18, 22, 20, 12, 10, 9, 4] },
+  south: { s: [10, 24, 30, 20, 8, 3, 2, 1.5, 1], c: [34, 32, 18, 8, 4, 2, 2] },
+  turkey: { s: [6, 18, 30, 26, 12, 4, 2, 1, .5], c: [40, 34, 16, 6, 2, 1, 1] },
+  maghreb: { s: [1, 4, 14, 26, 28, 16, 7, 3, 1], c: [55, 32, 10, 2, .5, .2, .3] },
+  eastasia: { s: [22, 34, 28, 11, 3, 1, .5, .3, .2], c: [70, 26, 4, 0, 0, 0, 0] },
+  seasia: { s: [3, 8, 18, 26, 24, 13, 5, 2, 1], c: [76, 20, 4, 0, 0, 0, 0] },
+  southasia: { s: [1, 3, 8, 16, 24, 22, 14, 8, 4], c: [70, 26, 4, 0, 0, 0, 0] },
+  mexico: { s: [4, 8, 14, 26, 24, 14, 6, 3, 1], c: [52, 32, 10, 4, 1.5, .5, 0] },
+  caribbean: { s: [2, 5, 10, 16, 20, 18, 14, 9, 6], c: [60, 30, 8, 2, 0, 0, 0] },
+  brazil: { s: [9, 14, 16, 16, 14, 11, 9, 6, 5], c: [42, 32, 14, 6, 3, 2, 1] },
+  southcone: { s: [16, 28, 26, 15, 7, 3, 2, 1.5, 1], c: [30, 30, 20, 10, 5, 3, 2] },
+  andes: { s: [4, 10, 18, 24, 20, 11, 6, 4, 3], c: [55, 30, 10, 4, 1, 0, 0] }
+};
+const COUNTRY_LOOK = {
+  LV: 'north', LT: 'north', EE: 'north', FI: 'north', SE: 'north', DK: 'north', PL: 'north', CZ: 'north', UA: 'north',
+  GB: 'west', FR: 'west', BE: 'west', NL: 'west', DE: 'west', AT: 'west', CH: 'west', AU: 'west', CA: 'west',
+  ES: 'south', PT: 'south', IT: 'south', GR: 'south', RO: 'south', TR: 'turkey', MA: 'maghreb',
+  JP: 'eastasia', KR: 'eastasia', PH: 'seasia', ID: 'seasia', TH: 'seasia', VN: 'seasia', MY: 'seasia', SG: 'seasia', IN: 'southasia',
+  MX: 'mexico', GT: 'mexico', HN: 'mexico', SV: 'mexico', CR: 'mexico', PA: 'mexico', DO: 'caribbean',
+  BR: 'brazil', AR: 'southcone', UY: 'southcone', CL: 'southcone', PE: 'andes', CO: 'andes'
+};
 const ROLES = ['Tank', 'Fighter', 'Assassin', 'Marksman', 'Thrower', 'Support', 'Controller'];
 
 // which roles each role is good against
@@ -856,11 +883,18 @@ function makePlayer(o) {
     s: emptyStats(), c: emptyStats(), trophies: [], hist: [], rookie: o.rookie || 0, streak: 0, gender: o.gender || (chance(WOMEN_SHARE) ? 'f' : 'm'),
     bw: ri(0, 47)
   };
-  p.look = randomLook(p.gender);
+  p.look = randomLook(p.gender, p.country);
   p.salary = demandSalary(p);
   return p;
 }
-function randomLook(g) { return { h: wpick(HAIR_STYLES[g === 'f' ? 'f' : 'm'], s => s[2])[0], s: ri(0, SKIN_TONES.length - 1), c: HAIR_COLORS.indexOf(wpick(HAIR_COLORS, c => c[2])), p: ri(1, POSES), v: 3 }; }
+// skin tone and natural hair colour follow the player's country; about 1 in 8 dye their hair
+function lookSkin(cc) { const G2 = LOOK_GROUPS[COUNTRY_LOOK[cc]]; return G2 ? wpick(SKIN_TONES.map((_, i) => i), i => G2.s[i] || 0) : ri(0, SKIN_TONES.length - 1); }
+function lookHair(cc) {
+  const G2 = LOOK_GROUPS[COUNTRY_LOOK[cc]];
+  if (!G2 || chance(.12)) return HAIR_COLORS.indexOf(wpick(G2 ? HAIR_COLORS.slice(7) : HAIR_COLORS, c => c[2]));
+  return wpick(G2.c.map((_, i) => i), i => G2.c[i]);
+}
+function randomLook(g, cc) { return { h: wpick(HAIR_STYLES[g === 'f' ? 'f' : 'm'], s => s[2])[0], s: lookSkin(cc), c: lookHair(cc), p: ri(1, POSES), v: 3 }; }
 function playerValue(p) {
   const o = ovr(p);
   const ageF = p.age <= 18 ? 1.25 : p.age <= 22 ? 1.1 : p.age <= 25 ? 1 : 0.75;
@@ -1080,7 +1114,7 @@ function relocateTeam(g, t, region, lg) {
     const used = new Set(Object.values(g.players).map(p => p.tag)), gone = [];
     ps.filter(p => !keep.includes(p)).forEach(p => {
       const np = makePlayer({ region, country: pick(pool), ovr: Math.round(ovr(p)), age: p.age, teamId: t.id, used });
-      np.gender = p.gender; np.look = Object.assign({}, randomLook(p.gender || 'm'));
+      np.gender = p.gender; np.look = Object.assign({}, randomLook(p.gender || 'm', np.country));
       g.players[np.id] = np;
       t.roster[t.roster.indexOf(p.id)] = np.id;
       p.teamId = null; p.until = 0; gone.push(p.tag);
@@ -1138,7 +1172,7 @@ function newGame(scn, opts) {
     p.salary = demandSalary(p);
   });
   for (let i = 0; i < 18; i++) g.staffPool.push(makeStaff(pick(Object.keys(STAFF_ROLES))));
-  g.v = 9; g.rp = []; g.reg = {}; g.circuit = {}; g.gone = {}; g.comp = {}; g.gfix = 1;
+  g.v = 10; g.rp = []; g.reg = {}; g.circuit = {}; g.gone = {}; g.comp = {}; g.gfix = 1;
   allTeamPoses();
   genBrands(); aiSponsors(false);
   seedRanking();
@@ -2549,6 +2583,15 @@ function migrate(g) {
     g.v = 6;
   }
   if (g.v < 8) { renameOldHeroes(g.heroes); g.v = 8; }
+  if (g.v < 10) {
+    // skin tone and natural hair colour now follow each player's country (looks you set yourself stay)
+    G = g;
+    Object.values(g.players).forEach(p => {
+      if (!p.look || p.look.e || !COUNTRY_LOOK[p.country]) return;
+      p.look.s = lookSkin(p.country);
+      if ((p.look.c | 0) < 7) p.look.c = lookHair(p.country);
+    });
+  }
   if (g.v < 9) {
     // Hazy Raccoon are now Lazy Raccoon: the team, its history, trophies and news
     const walk = o => { if (!o || typeof o !== 'object') return; for (const k in o) { const v = o[k]; if (typeof v === 'string') { if (v.includes('Hazy Raccoon')) o[k] = v.split('Hazy Raccoon').join('Lazy Raccoon'); } else if (v && typeof v === 'object') walk(v); } };
@@ -2556,6 +2599,7 @@ function migrate(g) {
     Object.values(g.teams).forEach(t => { if (t.name === 'Lazy Raccoon' && t.tag === 'HZR') t.tag = 'LZR'; });
     g.v = 9;
   }
+  if (g.v < 10) g.v = 10;
   g.gone = g.gone || {};
   g.gfix = 1; // older saves are no longer rebalanced: players keep the gender they have
   return g;
@@ -3478,12 +3522,12 @@ const countryName = code => FLAGS[code] ? FLAGS[code][0] : (code || 'Unknown');
 function fixCountries(players, hof) {
   const regFor = p => REGIONS.find(r => r.id === p.region) || REGIONS.find(r => r.id === 'NA');
   Object.values(players || {}).forEach(p => {
-    if (!FLAGS[p.country]) { const list = regFor(p).countries; p.country = list[hash(p.id || p.tag) % list.length]; }
+    if (!FLAGS[p.country]) { const list = regFor(p).countries; p.country = list[hash(p.id || p.tag) % list.length]; if (p.look && !p.look.e) p.look.s = defaultLook((p.id || p.tag) + 'cc', p.gender, p.country).s; }
     const seed = p.id || p.tag;
     // players from before women were added: about one in four becomes a woman (hand-edited looks stay as they are)
     // a player without a gender keeps the one their look already shows; only faceless old players get one at random
     if (!p.gender) p.gender = p.look && STYLE_DATA.styles[p.look.h] ? STYLE_DATA.styles[p.look.h] : p.look ? 'm' : hash(seed + 'g') % 100 < WOMEN_SHARE * 100 ? 'f' : 'm';
-    if (!p.look) p.look = defaultLook(seed, p.gender);
+    if (!p.look) p.look = defaultLook(seed, p.gender, p.country);
     // older looks get one hairstyle re-roll so the newer styles show up
     if ((p.look.v || 0) < 3 && !p.look.e) { p.look.h = defaultLook(seed + 'v3', p.gender).h; p.look.v = 3; }
     // the hairstyle decides the body: a hairstyle that doesn't fit the player is swapped, the gender never is
@@ -4020,13 +4064,17 @@ const PORT = { maps: {}, kits: {}, ready: false, cache: {}, pending: {}, queue: 
   });
 }
 function hexRgb(h) { h = String(h).slice(1); if (h.length === 3) h = h.split('').map(c => c + c).join(''); const n = parseInt(h, 16) || 0; return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-function defaultLook(seed, g) {
+function defaultLook(seed, g, cc) {
   const hv = k => hash(seed + k), hs = HAIR_STYLES[g === 'f' ? 'f' : 'm'];
   const pickW = (arr, r) => { let t = r % sum(arr.map(x => x[2])); for (let i = 0; i < arr.length; i++) { t -= arr[i][2]; if (t < 0) return i; } return 0; };
-  return { h: hs[pickW(hs, hv('h'))][0], s: hv('s') % SKIN_TONES.length, c: pickW(HAIR_COLORS, hv('c')), p: 1 + hv('p') % POSES, v: 3 };
+  // weighted by the player's country, the same way new players are made (hundredths keep small weights)
+  const LG = LOOK_GROUPS[COUNTRY_LOOK[cc]], byW = (w, r) => pickW(w.map(x => [0, 0, Math.round(x * 100)]), r);
+  const s = LG ? byW(LG.s, hv('s')) : hv('s') % SKIN_TONES.length;
+  const c = LG && hv('d') % 100 >= 12 ? byW(LG.c, hv('c')) : LG ? 7 + pickW(HAIR_COLORS.slice(7), hv('c')) : pickW(HAIR_COLORS, hv('c'));
+  return { h: hs[pickW(hs, hv('h'))][0], s, c, p: 1 + hv('p') % POSES, v: 3 };
 }
 // looks saved before poses existed get a steady pose from the player's id
-const lookOf = p => { const L = p.look || defaultLook(p.id || p.tag, p.gender); return L.p ? L : Object.assign({}, L, { p: 1 + hash((p.id || p.tag) + 'p') % POSES }); };
+const lookOf = p => { const L = p.look || defaultLook(p.id || p.tag, p.gender, p.country); return L.p ? L : Object.assign({}, L, { p: 1 + hash((p.id || p.tag) + 'p') % POSES }); };
 function shirtColor(t) {
   if (!t) return null;
   if (t.kit && STYLE_DATA.kits && STYLE_DATA.kits[t.kit]) return 'kit:' + t.kit;
@@ -5772,7 +5820,7 @@ ACT.edtool = d => {
   if (d.k === 'shuffle') { const ids = ts.flatMap(t => t.roster); shuffle(ids); ts.forEach(t => { t.roster = ids.splice(0, t.roster.length); t.roster.forEach(id => e.players[id].teamId = t.id); }); }
   if (d.k === 'level') ts.forEach(t => { t.prestige = 65; t.roster.forEach(id => { const p = e.players[id]; const o = ovr(p); ATTRS.forEach(a => p.attrs[a[0]] = clamp(p.attrs[a[0]] + (74 - o) * .8, 20, 99)); }); });
   if (d.k === 'young') ps.forEach(p => { p.age = clamp(p.age - 3, 15, 30); p.pot = clamp(p.pot + 4, 0, 99); });
-  if (d.k === 'looks') ps.forEach(p => p.look = randomLook(p.gender));
+  if (d.k === 'looks') ps.forEach(p => p.look = randomLook(p.gender, p.country));
   if (d.k === 'meta') e.heroes.forEach(h => MODES.forEach(m => h.aff[m.id] = +(m.w[h.role] + rf(-.15, .15)).toFixed(2)));
   toast('Done.'); render();
 };
@@ -5867,7 +5915,7 @@ function lookBox() {
 ACT.eplook = d => {
   const L = S.epLook; if (!L) return;
   if (d.k === 'g') { if (S.epNew !== (S.epP && S.epP.id)) return; S.epGender = d.v; L.h = HAIR_STYLES[d.v][0][0]; }
-  else if (d.k === 'rand') Object.assign(L, randomLook(S.epGender));
+  else if (d.k === 'rand') Object.assign(L, randomLook(S.epGender, S.epP && S.epP.country));
   else L[d.k] = d.k === 'h' ? d.v : +d.v;
   const box = $('lookbox'); if (box) box.innerHTML = lookBox();
 };
