@@ -391,6 +391,26 @@ input[type=range]{accent-color:var(--acc)}
 #tour .tdots i.on{background:var(--acc)}
 @media(max-width:639px){#tour .tcard{left:12px;right:12px;bottom:12px;top:auto;width:auto}}
 @media(prefers-reduced-motion:reduce){#tour .thole,#tour .tcard{transition:none}}
+
+/* draft help: class colours, recommendations, filters, tier list */
+.hero{border-color:var(--rc,var(--edge))}
+.hero:hover{border-color:var(--rc,var(--acc));box-shadow:inset 0 0 0 1px var(--rc,var(--acc))}
+.hero .rl{color:var(--rc,#8a8a8a);font-weight:700}
+.hero.sug{border-color:var(--rc,var(--win));outline:3px solid var(--win);outline-offset:2px;box-shadow:none}
+.recs-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-bottom:6px}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin-bottom:12px}
+.rec{display:flex;gap:10px;align-items:center;background:#1f1f21;border:2px solid var(--rc);padding:8px 10px}
+.dtools{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.rchips{display:flex;flex-wrap:wrap;gap:5px}
+.rchip{display:inline-flex;align-items:center;gap:5px;background:var(--key);color:#cfcfcf;border:2px solid #000;padding:3px 9px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer;min-height:32px}
+.rchip i,.rlegend i{display:inline-block;width:9px;height:9px;background:var(--rc,#888)}
+.rchip[aria-pressed=true]{background:#2c2c2f;color:#fff;box-shadow:inset 0 -3px 0 var(--rc,var(--acc))}
+.rlegend{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12.5px;font-weight:700;color:#cfcfcf}
+.rlegend span{display:inline-flex;align-items:center;gap:5px}
+.tlrow{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.tlrow>.tier{flex:none;width:34px;height:34px;font-size:20px}
+.tlheroes{display:flex;flex-wrap:wrap;gap:6px}
+.tlhero{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--rc);background:#1f1f21;padding:2px 8px 2px 2px;font-size:13px;font-weight:600}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
 <script>
@@ -3992,6 +4012,10 @@ function heroG(h) {
   const eyes = h.shape === 'visor' ? '' : `<circle cx="26" cy="38" r="3.2" fill="${k}"/><circle cx="38" cy="38" r="3.2" fill="${k}"/><circle cx="27" cy="37" r="1" fill="#fff"/><circle cx="39" cy="37" r="1" fill="#fff"/>`;
   return `<ellipse cx="32" cy="61" rx="18" ry="3" fill="${k}" opacity=".18"/><circle cx="32" cy="36" r="22" fill="${c1}" stroke="${k}" stroke-width="3"/><ellipse cx="32" cy="41" rx="14" ry="11" fill="#fff" opacity=".88"/>${eyes}<path d="M27 47 Q32 51 37 47" fill="none" stroke="${k}" stroke-width="2.5" stroke-linecap="round"/>${acc}`;
 }
+// one colour per class, used for hero outlines everywhere
+const ROLE_COL = { Tank: '#4f8cff', Fighter: '#ff5a5a', Assassin: '#b26bff', Marksman: '#3ddc84', Thrower: '#ffb020', Support: '#2dd4bf', Controller: '#ff6ec7' };
+const roleCol = r => ROLE_COL[r] || '#888';
+const roleLegend = () => `<div class="rlegend">${ROLES.map(r => `<span style="--rc:${roleCol(r)}"><i></i>${r}</span>`).join('')}</div>`;
 function heroSvg(h, s) { if (!h) return ''; return `<svg viewBox="0 0 64 64" width="${s || 48}" height="${s || 48}" aria-hidden="true">${heroG(h)}</svg>`; }
 // real org logos (blob URLs, made once)
 const LOGO_URL = {};
@@ -5183,27 +5207,62 @@ function draftView(m, ua) {
       <div class="row" style="margin-top:12px"><button class="btn pri" data-a="playmap">Play the map</button></div></div>`;
   }
   const freeMine = turn && turn.type === 'pick' && mine ? ms.lu[ua].filter(pid => !ms.picks[ua].some(x => x.pid === pid)) : [];
+  // "Recommended": three picks or bans with plain reasons, one tap each
+  let recs = '';
+  if (mine) {
+    const enemy = ua === 'a' ? 'b' : 'a', mname = mode.name;
+    const card = (h, why, btn) => `<div class="rec" style="--rc:${roleCol(h.role)}">${heroSvg(h, 50)}<div style="flex:1;min-width:0"><div class="row" style="gap:6px"><b>${esc(h.name)}</b><span class="tier t${tierOf(G.meta[h.id])}" style="width:20px;height:20px;font-size:13px">${tierOf(G.meta[h.id])}</span></div><div class="tiny" style="color:${roleCol(h.role)}">${h.role}</div><div class="tiny muted">${why.join(' · ')}</div></div>${btn}</div>`;
+    if (turn.type === 'pick') {
+      const list = suggestPick(ms, ua, G.userTid, S.pickPid).slice(0, 3);
+      recs = list.map(x => {
+        const h = heroById(x.hero), p = P(x.pid), mm = Math.round(mastery(p, h.id)), fit = heroAff(h, ms.mode) * 10;
+        const why = [tierOf(G.meta[h.id]) + ' tier'];
+        why.push(mm >= 70 ? `${p.tag} knows it well (${mm})` : `${p.tag}: ${mm} mastery`);
+        if (fit >= 8) why.push('strong on ' + mname);
+        const beat = ms.picks[enemy].map(e => heroById(e.hero)).find(e => (COUNTERS[h.role] || []).includes(e.role));
+        if (beat) why.push('counters ' + beat.name);
+        return card(h, why, `<button class="btn sm pri" data-a="dhero" data-id="${h.id}" data-pid="${p.id}">Pick for ${esc(p.tag)}</button>`);
+      }).join('');
+    } else {
+      const eps = ms.lu[enemy].map(P);
+      recs = heroOptions(ms).map(h => { let best = null; eps.forEach(p => { const v = slotPower(p, h.id, ms.mode); if (!best || v > best.v) best = { v, p }; }); return { h, best }; })
+        .sort((a, b) => b.best.v - a.best.v).slice(0, 3)
+        .map(x => card(x.h, [tierOf(G.meta[x.h.id]) + ' tier', `their ${x.best.p.tag} is great on it (${Math.round(mastery(x.best.p, x.h.id))})`], `<button class="btn sm pri" data-a="dhero" data-id="${x.h.id}">Ban</button>`)).join('');
+    }
+    recs = `<div class="recs-head"><b>Recommended ${turn.type === 'ban' ? 'bans' : 'picks'}</b><span class="tiny muted">${turn.type === 'ban' ? 'Take away what the other team plays best.' : 'Strong in the meta, and your players know them.'}</span></div><div class="recs">${recs}</div>`;
+  }
+  const sortBy = S.dSort || 'tier', fr = S.dRole || '';
+  const heroList = releasedHeroes().filter(h => !fr || h.role === fr).slice().sort((a, b) => sortBy === 'tier' ? ((G.meta[b.id] || 0) - (G.meta[a.id] || 0)) || (ROLES.indexOf(a.role) - ROLES.indexOf(b.role)) : (ROLES.indexOf(a.role) - ROLES.indexOf(b.role)) || ((G.meta[b.id] || 0) - (G.meta[a.id] || 0)));
+  const tools = `<div class="dtools"><div class="rchips"><button class="rchip" data-a="drole" data-v="" aria-pressed="${!fr}">All</button>${ROLES.map(r => `<button class="rchip" data-a="drole" data-v="${r}" aria-pressed="${fr === r}" style="--rc:${roleCol(r)}"><i></i>${r}</button>`).join('')}</div>
+    <div class="row" style="gap:8px">${seg('dsort', [['tier', 'Best first'], ['role', 'By class']], sortBy)}<button class="btn sm" data-a="tierlist">Tier list</button></div></div>`;
   const gone = (list, label) => (list = [...new Set(list || [])]).length ? `<div class="row small" style="gap:4px;margin-top:6px"><span class="muted">${label}:</span>${list.map(h => `<span class="chip" title="${esc(heroById(h).name)}">${heroSvg(heroById(h), 18)}${esc(heroById(h).name)}</span>`).join('')}</div>` : '';
   return `<div class="panel" style="margin-bottom:14px"><div class="row sp"><div><h3 style="margin:0">Set ${m.maps.length + 1}: ${esc(mode.name)} · ${esc(ms.map)}</h3><span class="small muted">${esc(mode.desc)}${ms.off ? ` · first to ${ms.need} rounds` : ''}</span></div>
     <span class="chip ${mine ? 'r' : ''}">${turn ? (mine ? 'Your ' + turn.type : 'Opponent ' + turn.type + 'ing…') : 'Ready'}</span></div>
     ${mine && turn.type === 'pick' ? `<div class="row" style="margin-top:10px"><span class="small"><b>Picking for:</b></span>${freeMine.map(pid => `<button class="pbtn" data-a="pickfor" data-id="${pid}" aria-pressed="${S.pickPid === pid}">${esc(P(pid).tag)} <span class="tiny">${P(pid).roles.join('/')}</span></button>`).join('')}</div>` : ''}
     ${ms.off ? gone(ms.gb, 'Global bans') + gone(ms.fear, 'Fearless, already played') + gone(ms.locked, 'New, locked this split') : ''}
-    ${mine ? `<div class="row" style="margin-top:10px"><span class="small muted">${turn.type === 'ban' ? 'Ban a hero the other team is great on. Green: their best heroes here.' : 'Green: best picks for ' + esc(selP ? selP.tag : '') + ' on this mode.'}</span><button class="btn sm" data-a="autodraft">Auto-draft for me</button></div>` : ''}</div>
-  <div class="draft">${side('a')}<div class="pool"><div class="heroes">${releasedHeroes().slice().sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role)).map(h => {
+    ${mine ? `<div class="row" style="margin-top:10px"><span class="small muted">${turn.type === 'ban' ? 'Ban a hero the other team is great on. A ring marks their best heroes here.' : selP ? 'A ring marks the best picks for ' + esc(selP.tag) + ' on this mode.' : 'Choose who picks, or tap a recommended pick.'}</span><button class="btn sm" data-a="autodraft">Auto-draft for me</button></div>` : ''}</div>
+  <div class="draft">${side('a')}<div class="pool">${recs}${tools}<div class="heroes">${heroList.map(h => {
     const dis = taken.includes(h.id) || !mine;
     const out = (ms.gb || []).includes(h.id) || (ms.fear || []).includes(h.id) || (ms.locked || []).includes(h.id);
     if (out) return '';
     const fit = Math.round(heroAff(h, ms.mode) * 10);
     const mm = selP ? Math.round(mastery(selP, h.id)) : null;
-    return `<button class="hero ${showSug.includes(h.id) && !taken.includes(h.id) ? 'sug' : ''}" data-a="dhero" data-id="${h.id}" ${dis ? 'disabled' : ''} title="${esc(h.name)}: ${h.role}, mode fit ${fit}/10"><span class="tier t${tierOf(G.meta[h.id])}">${tierOf(G.meta[h.id])}</span><span class="fit">${mm != null && turn && turn.type === 'pick' ? mm : fit}</span>${heroSvg(h, 46)}<b>${esc(h.name)}</b><span class="tiny muted">${h.role}</span></button>`;
-  }).join('')}</div><p class="tiny muted">Corner letter: meta tier. Number: ${turn && turn.type === 'pick' && mine ? 'your selected player\'s mastery' : 'how well the hero fits this mode (out of 10)'}.</p></div>${side('b')}</div>${edge}`;
+    return `<button class="hero ${showSug.includes(h.id) && !taken.includes(h.id) ? 'sug' : ''}" style="--rc:${roleCol(h.role)}" data-a="dhero" data-id="${h.id}" ${dis ? 'disabled' : ''} title="${esc(h.name)}: ${h.role}, meta tier ${tierOf(G.meta[h.id])}, mode fit ${fit}/10"><span class="tier t${tierOf(G.meta[h.id])}">${tierOf(G.meta[h.id])}</span><span class="fit">${mm != null && turn && turn.type === 'pick' ? mm : fit}</span>${heroSvg(h, 46)}<b>${esc(h.name)}</b><span class="tiny rl">${h.role}</span></button>`;
+  }).join('') || '<div class="empty small">No heroes in this class.</div>'}</div><p class="tiny muted" style="margin-top:8px">Outline colour: class. Corner letter: meta tier, S is strongest. Number: ${turn && turn.type === 'pick' && mine ? 'your selected player\'s mastery (out of 100)' : 'how well the hero fits this mode (out of 10)'}. A ring marks the best options.</p></div>${side('b')}</div>${edge}`;
 }
 ACT.pickfor = d => { S.pickPid = d.id; render(); };
+ACT.drole = d => { S.dRole = d.v || ''; render(); };
+ACT.dsort = d => { S.dSort = d.v; render(); };
+// the full meta tier list, opened from the draft
+ACT.tierlist = () => {
+  const rows = ['S', 'A', 'B', 'C', 'D'].map(t => { const list = releasedHeroes().filter(h => tierOf(G.meta[h.id]) === t).sort((a, b) => ROLES.indexOf(a.role) - ROLES.indexOf(b.role)); return list.length ? `<div class="tlrow"><span class="tier t${t}">${t}</span><div class="tlheroes">${list.map(h => `<span class="tlhero" style="--rc:${roleCol(h.role)}" title="${esc(h.name)}: ${h.role}">${heroSvg(h, 34)}<span>${esc(h.name)}</span></span>`).join('')}</div></div>` : ''; }).join('');
+  modal(`<div class="row sp"><h3>Meta tier list</h3>${closeBtn}</div><p class="small muted" style="margin:6px 0 10px">S heroes are the strongest right now, D the weakest. The list shifts every season and a little with each monthly patch. A hero your player has mastered can still beat a higher tier.</p>${roleLegend()}<div style="margin-top:10px">${rows}</div>`);
+};
 ACT.dhero = d => {
   const m = G.matches[S.mid], ms = S.ms, turn = draftTurn(ms), ua = isUser(m.a) ? 'a' : 'b';
   if (!turn || turn.side !== ua || takenHeroes(ms).includes(d.id)) return;
   if (turn.type === 'ban') draftApply(ms, { type: 'ban', side: ua, hero: d.id });
-  else { if (!S.pickPid) return; draftApply(ms, { type: 'pick', side: ua, hero: d.id, pid: S.pickPid }); }
+  else { const pid = d.pid || S.pickPid; if (!pid) { toast('Choose which player picks first (above the heroes).'); return; } draftApply(ms, { type: 'pick', side: ua, hero: d.id, pid }); if (S.pickPid === pid) S.pickPid = null; }
   runAiDraft(m); render();
 };
 ACT.autodraft = () => {
@@ -5638,7 +5697,7 @@ function statMeta() {
   const mv = m => `<span class="chip">${esc(heroById(m.id).name)} <span class="tier t${m.from}" style="width:18px;height:18px;font-size:12px">${m.from}</span> → <span class="tier t${m.to}" style="width:18px;height:18px;font-size:12px">${m.to}</span></span>`;
   const was = h => { if (!sm || !sm.prev[h.id]) return ''; const a = sm.prev[h.id], b = tierOf(G.meta[h.id]); if (a === b) return ''; const upw = 'SABCD'.indexOf(b) < 'SABCD'.indexOf(a); return `<span class="tiny" style="color:${upw ? '#4ade80' : '#f87171'}">${upw ? '▲' : '▼'} was ${a}</span>`; };
   return `${sm && (sm.down.length || sm.up.length) ? `<div class="panel" style="margin-bottom:14px"><b>${sm.y} season shake-up</b><div class="small muted" style="margin:4px 0 8px">Every new season reshuffles the tier list. Arrows show each hero's tier at the end of last season.</div>${sm.down.length ? `<div class="row" style="gap:6px;margin-bottom:6px"><span class="small" style="width:60px">Fell</span>${sm.down.map(mv).join('')}</div>` : ''}${sm.up.length ? `<div class="row" style="gap:6px"><span class="small" style="width:60px">Rose</span>${sm.up.map(mv).join('')}</div>` : ''}</div>` : ''}${lp2 ? `<div class="panel" style="margin-bottom:14px"><b>Latest patch (${dateStr(lp2.w, lp2.y)})</b><div class="small">Buffed: ${lp2.buffs.map(h => esc(heroById(h).name)).join(', ')} · Nerfed: ${lp2.nerfs.map(h => esc(heroById(h).name)).join(', ')}</div></div>` : ''}
-  ${tiers.map(t => { const list = releasedHeroes().filter(h => tierOf(G.meta[h.id]) === t); return list.length ? `<div class="row" style="align-items:stretch;margin-bottom:10px;flex-wrap:nowrap"><div class="tier t${t}" style="width:48px;height:auto;min-height:70px;font-size:28px;border-radius:12px">${t}</div><div class="heroes" style="flex:1">${list.map(h => { const s = hs[h.id] || { p: 0, w: 0, b: 0 }; return `<div class="hero" style="cursor:default">${heroSvg(h, 44)}<b>${esc(h.name)}</b><span class="tiny muted">${h.role}</span><span class="tiny">${s.p} picks · ${s.b} bans</span><span class="tiny">${s.p ? Math.round(s.w / s.p * 100) + '% win rate' : 'Not picked yet'}</span>${was(h)}</div>`; }).join('')}</div></div>` : ''; }).join('')}
+  ${tiers.map(t => { const list = releasedHeroes().filter(h => tierOf(G.meta[h.id]) === t); return list.length ? `<div class="row" style="align-items:stretch;margin-bottom:10px;flex-wrap:nowrap"><div class="tier t${t}" style="width:48px;height:auto;min-height:70px;font-size:28px;border-radius:12px">${t}</div><div class="heroes" style="flex:1">${list.map(h => { const s = hs[h.id] || { p: 0, w: 0, b: 0 }; return `<div class="hero" style="cursor:default;--rc:${roleCol(h.role)}">${heroSvg(h, 44)}<b>${esc(h.name)}</b><span class="tiny rl">${h.role}</span><span class="tiny">${s.p} picks · ${s.b} bans</span><span class="tiny">${s.p ? Math.round(s.w / s.p * 100) + '% win rate' : 'Not picked yet'}</span>${was(h)}</div>`; }).join('')}</div></div>` : ''; }).join('')}
   <p class="tiny muted">Every new season reshuffles the whole tier list, so an S hero can drop to B and a C hero can climb to A. Smaller balance patches land at the start of each month from February to November. New heroes drop during the season.</p>`;
 }
 function statRec() {
