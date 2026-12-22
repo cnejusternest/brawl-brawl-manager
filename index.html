@@ -3496,6 +3496,396 @@ function fixCountries(players, hof) {
   });
   (hof || []).forEach(h => { if (!FLAGS[h.country]) { const list = REGIONS.find(r => r.id === 'NA').countries; h.country = list[hash(h.tag) % list.length]; } });
 }
+/* ===================== HERO ART ===================== */
+// Every built-in hero has its own original character, drawn on a 64x64 grid with a thick dark
+// outline: knights, golems, animals, robots, spirits and more. Tanks are big and sturdy, assassins
+// sleek and shadowy, supports soft and friendly. Heroes made in the editor use the simple style.
+const HK = '#15161c';
+const hst = w => `stroke="${HK}" stroke-width="${w == null ? 3 : w}" stroke-linejoin="round" stroke-linecap="round"`;
+const hp = (d, f, w) => `<path d="${d}" fill="${f}" ${w === 0 ? '' : hst(w)}/>`;
+const hc = (x, y, r, f, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${w === 0 ? '' : hst(w)}/>`;
+const he = (x, y, rx, ry, f, w) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${w === 0 ? '' : hst(w)}/>`;
+const hr = (x, y, w, h, rx, f, sw) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${f}" ${sw === 0 ? '' : hst(sw)}/>`;
+const hl = (d, w, col) => `<path d="${d}" fill="none" stroke="${col || HK}" stroke-width="${w || 3}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const HSH = `<ellipse cx="32" cy="61" rx="18" ry="3" fill="${HK}" opacity=".18"/>`;
+const f1 = n => +n.toFixed(1);
+// a bumpy outline (fur, wool, clouds, afros)
+function hScallop(cx, cy, r, n, b) {
+  let d = '';
+  for (let i = 0; i <= n; i++) {
+    const a = i / n * Math.PI * 2 - Math.PI / 2, x = f1(cx + r * Math.cos(a)), y = f1(cy + r * Math.sin(a));
+    if (!i) { d += `M${x} ${y}`; continue; }
+    const m = (i - .5) / n * Math.PI * 2 - Math.PI / 2;
+    d += ` Q${f1(cx + (r + b) * Math.cos(m))} ${f1(cy + (r + b) * Math.sin(m))} ${x} ${y}`;
+  }
+  return d + 'Z';
+}
+function hStar(cx, cy, r1, r2, n) {
+  let d = '';
+  for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * Math.PI * 2 - Math.PI / 2, r = i % 2 ? r2 : r1; d += (i ? ' L' : 'M') + f1(cx + r * Math.cos(a)) + ' ' + f1(cy + r * Math.sin(a)); }
+  return d + 'Z';
+}
+// eyes and mouths
+const eDots = (y = 35, dx = 7, r = 3.2) => `<circle cx="${32 - dx}" cy="${y}" r="${r}" fill="${HK}"/><circle cx="${32 + dx}" cy="${y}" r="${r}" fill="${HK}"/><circle cx="${33 - dx}" cy="${y - 1.2}" r="1.1" fill="#fff"/><circle cx="${33 + dx}" cy="${y - 1.2}" r="1.1" fill="#fff"/>`;
+const eBrows = (y = 35, dx = 7) => hl(`M${32 - dx - 5} ${y - 8} L${32 - dx + 3} ${y - 5} M${32 + dx + 5} ${y - 8} L${32 + dx - 3} ${y - 5}`, 3);
+const eAngry = (y = 35, dx = 7) => eDots(y, dx) + eBrows(y, dx);
+const eHappy = (y = 35, dx = 7, col, cx = 32) => hl(`M${cx - dx - 3.5} ${y + 1.5} Q${cx - dx} ${y - 4} ${cx - dx + 3.5} ${y + 1.5} M${cx + dx - 3.5} ${y + 1.5} Q${cx + dx} ${y - 4} ${cx + dx + 3.5} ${y + 1.5}`, 2.8, col);
+const eSleepy = (y = 35, dx = 7, col) => hl(`M${32 - dx - 4} ${y} Q${32 - dx} ${y + 3.5} ${32 - dx + 4} ${y} M${32 + dx - 4} ${y} Q${32 + dx} ${y + 3.5} ${32 + dx + 4} ${y}`, 2.8, col);
+const eGlow = (y = 35, dx = 7, col = '#fff', rx = 3.6, ry = 2.4) => `<ellipse cx="${32 - dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="${col}"/><ellipse cx="${32 + dx}" cy="${y}" rx="${rx}" ry="${ry}" fill="${col}"/>`;
+const eWide = (y = 35, dx = 8, r = 5.5) => he(32 - dx, y, r, r, '#fff', 2.5) + he(32 + dx, y, r, r, '#fff', 2.5) + `<circle cx="${32 - dx + 1}" cy="${y + .5}" r="${r * .5}" fill="${HK}"/><circle cx="${32 + dx + 1}" cy="${y + .5}" r="${r * .5}" fill="${HK}"/><circle cx="${32 - dx + 2}" cy="${y - 1}" r="1.1" fill="#fff"/><circle cx="${32 + dx + 2}" cy="${y - 1}" r="1.1" fill="#fff"/>`;
+const eSlit = (y = 35, dx = 7, col = '#ffd23f') => he(32 - dx, y, 3.8, 3, col, 2.2) + he(32 + dx, y, 3.8, 3, col, 2.2) + `<rect x="${31.2 - dx}" y="${y - 2.6}" width="1.6" height="5.2" rx=".8" fill="${HK}"/><rect x="${31.2 + dx}" y="${y - 2.6}" width="1.6" height="5.2" rx=".8" fill="${HK}"/>`;
+const eShades = (y = 34) => hp(`M17 ${y - 3} H30 Q30 ${y + 5} 24 ${y + 5} Q18 ${y + 5} 17 ${y - 3} Z M34 ${y - 3} H47 Q46 ${y + 5} 40 ${y + 5} Q34 ${y + 5} 34 ${y - 3} Z`, '#1d1d24', 2.5) + hl(`M30 ${y - 2} H34`, 2.5) + hl(`M20 ${y - 1} L23 ${y - 1}`, 1.5, 'rgba(255,255,255,.6)');
+const mSmile = (y = 45, w = 5, col) => hl(`M${32 - w} ${y} Q32 ${y + 4.5} ${32 + w} ${y}`, 2.8, col);
+const mGrin = (y = 43.5, w = 7) => hp(`M${32 - w} ${y} Q32 ${y + 10} ${32 + w} ${y} Z`, '#fff', 2.5);
+const mOpen = (y = 44, rx = 4, ry = 3.6) => he(32, y + 2, rx, ry, '#7a1f2b', 2.5);
+const mSmirk = (y = 45) => hl(`M27 ${y + 1} Q33 ${y + 3.5} 37.5 ${y - 1.5}`, 2.8);
+const mFlat = (y = 45, w = 4.5) => hl(`M${32 - w} ${y} H${32 + w}`, 2.8);
+const mFrown = (y = 46) => hl(`M27 ${y + 2} Q32 ${y - 2.5} 37 ${y + 2}`, 2.8);
+const mFangs = (y = 44.5, w = 6) => mSmile(y, w) + `<path d="M${28.5} ${y + 1.6} l1.3 3.4 l1.4 -3 Z M${32.8} ${y + 1.8} l1.4 3.2 l1.3 -3.4 Z" fill="#fff"/>`;
+// a human head with ears
+const hHead = (skin, y = 38, r = 18) => hc(32 - r - 1, y + 1, 4, skin, 2.5) + hc(32 + r + 1, y + 1, 4, skin, 2.5) + hc(32, y, r, skin);
+const SKIN = ['#f5d0b5', '#f2c9a0', '#e0a878', '#c68642', '#a8693f', '#8d5524'];
+
+const HERO_ART = {
+  /* ---------- tanks ---------- */
+  ironjaw: (c1, c2) => HSH // knight
+    + hp('M32 14 Q38 2 50 5 Q43 8 40 16 Z', c2)
+    + hp('M12 30 Q12 12 32 12 Q52 12 52 30 V50 Q52 58 32 58 Q12 58 12 50 Z', c1)
+    + hl('M32 13 V28', 2.5) + hr(15, 29, 34, 8, 2, '#2b2d42', 2.5) + eGlow(33, 7, c2, 4, 1.8)
+    + [24, 28, 36, 40].map(x => `<circle cx="${x}" cy="46" r="1.5" fill="${HK}"/><circle cx="${x}" cy="51" r="1.5" fill="${HK}"/>`).join(''),
+  tusk: (c1, c2) => HSH // walrus
+    + hp('M23 20 Q32 11 41 20 Z', c2, 2.5) + he(32, 38, 23, 19, c1)
+    + eSleepy(30, 8) + he(25, 40, 7.5, 6, '#c9a27e', 2.5) + he(39, 40, 7.5, 6, '#c9a27e', 2.5) + he(32, 35, 3.8, 2.6, HK, 0)
+    + [21, 25, 39, 43].map(x => `<circle cx="${x}" cy="40" r=".9" fill="${HK}"/>`).join('')
+    + hp('M27 45 Q24 54 27 59 Q29.5 52 30.5 45 Z', '#fffbe6', 2.2) + hp('M37 45 Q40 54 37 59 Q34.5 52 33.5 45 Z', '#fffbe6', 2.2),
+  boulder: (c1, c2) => HSH // rock golem
+    + hp('M12 44 L10 28 L18 14 L32 10 L46 14 L54 28 L52 46 L42 56 L22 56 Z', c1)
+    + hl('M18 15 L24 26 L11 33 M46 15 L40 26 L53 31 M24 26 H40 M22 56 L26 48 M42 56 L38 49', 2, 'rgba(0,0,0,.3)')
+    + hp('M18 14 Q24 7 32 10 Q40 5 46 14 Q38 17 32 14 Q24 19 18 14 Z', c2, 2.5)
+    + he(24, 34, 5, 3.5, '#2b2d42', 2) + he(40, 34, 5, 3.5, '#2b2d42', 2) + eGlow(34, 8, '#ffe66d', 2.6, 1.8)
+    + hl('M24 46 L28 43.5 L32 46 L36 43.5 L40 46', 2.6),
+  anvil: (c1, c2) => HSH // bald bearded smith
+    + hHead(SKIN[2], 34, 19) + hl('M22 18 Q26 15.5 30 16', 2, 'rgba(255,255,255,.5)')
+    + hr(13, 22, 38, 6, 3, c2, 2.5) + eAngry(32, 7)
+    + hp('M13 36 Q14 58 32 60 Q50 58 51 36 Q46 46 40 44 Q32 50 24 44 Q18 46 13 36 Z', c1)
+    + hp('M22 42 Q27 38 32 42 Q37 38 42 42 Q37 45.5 32 43.5 Q27 45.5 22 42 Z', c1, 2.2) + hl('M40 25 L44 32', 2, '#b5655b'),
+  mammoth: (c1, c2) => HSH // yeti
+    + hp(hScallop(32, 34, 23, 16, 4), c1) + he(32, 38, 14, 12.5, c2)
+    + eDots(35, 5.5) + he(32, 41, 3, 2.1, HK, 0) + mSmile(45, 3.5)
+    + hl('M16 16 Q18 12 22 12', 2, 'rgba(255,255,255,.3)'),
+  bulwark: (c1, c2) => HSH // turtle
+    + hp('M7 40 Q7 11 32 11 Q57 11 57 40 Z', c1)
+    + hp('M24 17 H40 L44 27 L32 33 L20 27 Z', c2, 2) + hp('M12 34 L18 27 L20 36 Z M52 34 L46 27 L44 36 Z', c2, 2)
+    + hr(5, 37, 54, 6, 3, c2, 2.5) + hc(32, 46, 13, '#a3b18a')
+    + eHappy(44, 5) + mSmile(50, 3) + he(23, 49, 2.2, 1.4, 'rgba(255,120,120,.5)', 0) + he(41, 49, 2.2, 1.4, 'rgba(255,120,120,.5)', 0),
+  brickhouse: (c1, c2) => HSH // bear
+    + hc(15, 19, 7.5, c1) + hc(49, 19, 7.5, c1) + hc(15, 19, 3.5, c2, 0) + hc(49, 19, 3.5, c2, 0)
+    + hc(32, 37, 21, c1) + he(32, 45, 10, 8, c2) + he(32, 41, 4, 2.8, HK, 0)
+    + hl('M32 43 V46 M28 47.5 Q32 50.5 36 47.5', 2.4) + eAngry(33, 8),
+  granite: (c1, c2) => HSH // viking
+    + hp('M13 24 Q4 20 6 7 Q10 18 17 20 Z', '#f1e3c6', 2.5) + hp('M51 24 Q60 20 58 7 Q54 18 47 20 Z', '#f1e3c6', 2.5)
+    + hHead(SKIN[1], 38, 18)
+    + hp('M12 31 Q12 12 32 12 Q52 12 52 31 Z', c1) + hr(10, 28, 44, 6, 3, c1, 2.5) + [18, 26, 38, 46].map(x => `<circle cx="${x}" cy="31" r="1.3" fill="${HK}"/>`).join('')
+    + eDots(38, 7) + hp('M14 41 Q15 58 32 61 Q49 58 50 41 Q44 49 32 49 Q20 49 14 41 Z', c2) + hl('M26 52 L28 58 M38 52 L36 58', 2, 'rgba(255,255,255,.35)')
+    + he(32, 43, 3.2, 2.6, SKIN[2], 2),
+  gearbox: (c1, c2) => HSH // cyclops ogre
+    + hp('M18 16 L13 5 L25 12 Z', '#f1e3c6', 2.5) + hp('M46 16 L51 5 L39 12 Z', '#f1e3c6', 2.5)
+    + hp('M12 31 L3 26 L11 41 Z', c2, 2.5) + hp('M52 31 L61 26 L53 41 Z', c2, 2.5)
+    + hp('M14 30 Q14 12 32 12 Q50 12 50 30 L54 46 Q54 58 32 58 Q10 58 10 46 Z', c2)
+    + hl('M21 21 L43 21', 3.2) + he(32, 29, 8.5, 7, '#fff', 2.5) + hc(33, 30, 3.6, HK, 0) + hc(34.4, 28.6, 1.2, '#fff', 0)
+    + hp('M19 43 Q32 54 45 43 Z', '#fff', 2.5) + hl('M25 44.5 V48.5 M32 45.5 V51 M39 44.5 V48.5', 1.8)
+    + hr(10, 54, 44, 6, 2, c1, 2.5),
+
+  /* ---------- fighters ---------- */
+  torque: (c1, c2) => HSH // goggled mechanic
+    + hHead(SKIN[3], 38, 18)
+    + hp('M13 33 L10 20 L18 23 L19 11 L26 18 L32 6 L37 17 L45 10 L46 22 L54 19 L51 33 Q44 22 32 22 Q20 22 13 33 Z', c1)
+    + hr(13, 22, 38, 5, 2, c2, 2) + hc(25, 24.5, 5, '#9be7ff', 2.5) + hc(39, 24.5, 5, '#9be7ff', 2.5)
+    + eDots(37, 7) + mGrin(44, 6) + he(43, 45, 3, 1.5, 'rgba(0,0,0,.25)', 0),
+  ember: (c1, c2) => HSH // fire spirit
+    + hp('M32 4 Q36 14 44 16 Q42 10 47 7 Q57 22 54 38 Q52 57 32 58 Q12 57 10 38 Q8 24 16 13 Q18 22 22 22 Q20 12 32 4 Z', c1)
+    + `<path d="M32 22 Q41 30 44 39 Q46 53 32 54 Q18 53 20 39 Q23 30 32 22 Z" fill="${c2}"/>`
+    + eDots(40, 6) + mOpen(43, 3.2, 2.8),
+  vanta: (c1, c2) => HSH // shadow cat
+    + hp('M12 27 L14 5 L29 18 Z', c1) + hp('M52 27 L50 5 L35 18 Z', c1)
+    + `<path d="M16 20 L17 11 L24 17 Z M48 20 L47 11 L40 17 Z" fill="${c2}" opacity=".7"/>`
+    + hc(32, 37, 21, c1) + eSlit(35, 8, c2) + `<path d="M30 42 H34 L32 44.5 Z" fill="${c2}"/>`
+    + hl('M28 46.5 Q30 49 32 46.5 Q34 49 36 46.5', 2.2, c2) + hl('M10 41 L21 42.5 M11 47 L21 46 M54 41 L43 42.5 M53 47 L43 46', 1.6, c2),
+  rook: (c1, c2) => HSH // living chess tower
+    + hp('M13 24 V11 H21 V16 H28 V11 H36 V16 H43 V11 H51 V24 L46 28 V51 H52 V58 H12 V51 H18 V28 Z', c1)
+    + hl('M21 30 H27 M37 30 H43 M24 52 V56 M40 52 V56', 1.6, 'rgba(255,255,255,.25)')
+    + hr(16, 46, 32, 5, 1, c2, 2) + eAngry(35, 7) + mFlat(42, 4),
+  riptide: (c1, c2) => HSH // surfer
+    + hHead(SKIN[2], 38, 18)
+    + hp('M13 37 Q10 14 30 12 Q50 10 52 30 Q44 20 34 22 Q38 26 30 28 Q20 26 16 39 Z', c2)
+    + eShades(36) + mGrin(44, 6) + `<rect x="27" y="40.5" width="10" height="2" rx="1" fill="#fff" opacity=".85"/>` + hc(13, 46, 2.5, c1, 1.5),
+  kodiak: (c1, c2) => HSH // punk
+    + hHead(SKIN[5], 38, 18) + `<path d="M17 30 Q20 22 26 20 M47 30 Q44 22 38 20" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="5"/>`
+    + hp('M24 22 L18 2 L28 10 L32 -1 L36 10 L46 2 L40 22 Z', '#ff4d8d')
+    + eAngry(37, 7) + mSmirk(45) + hc(43.5, 29.5, 1.6, '#ffd166', 1.2) + hl('M30 47.8 Q32 50.5 34 47.8', 1.6, '#ffd166'),
+  scrapper: (c1, c2) => HSH // raccoon
+    + hp('M12 26 L15 8 L27 17 Z', '#8e9aaf') + hp('M52 26 L49 8 L37 17 Z', '#8e9aaf') + `<path d="M15.5 19 L17 12 L23 16.5 Z M48.5 19 L47 12 L41 16.5 Z" fill="#2b2d42"/>`
+    + hc(32, 37, 21, '#8e9aaf')
+    + hp('M11 34 Q20 26 32 32 Q44 26 53 34 Q48 42 38 40 Q32 38 26 40 Q16 42 11 34 Z', '#2b2d42', 2)
+    + he(24, 34.5, 3, 3, '#fff', 0) + he(40, 34.5, 3, 3, '#fff', 0) + hc(24.6, 35, 1.6, HK, 0) + hc(40.6, 35, 1.6, HK, 0)
+    + he(32, 46, 7.5, 5.5, '#f1f1f1', 2.5) + he(32, 43.5, 2.6, 1.9, HK, 0)
+    + hp('M14 52 Q32 60 50 52 L46 58.5 Q32 64 18 58.5 Z', c1, 2.5) + hp('M44 56 L52 62 L54 55 Z', c1, 2),
+  hexa: (c1, c2) => HSH // crystal golem
+    + hp('M32 5 L54 17 V44 L32 58 L10 44 V17 Z', c1)
+    + `<path d="M32 5 L54 17 L32 25 Z" fill="${c2}"/><path d="M10 17 L32 5 L32 25 Z" fill="#fff" opacity=".3"/><path d="M32 25 L54 17 V44 L32 58 Z" fill="#000" opacity=".15"/>`
+    + hl('M10 17 L32 25 L54 17 M32 25 V58', 1.6, 'rgba(0,0,0,.25)')
+    + eGlow(37, 8, '#fff', 3.8, 2.6) + `<path d="M28 47 H36" stroke="${c2}" stroke-width="2.6" stroke-linecap="round"/>`,
+  brawn: (c1, c2) => HSH // boxer
+    + hHead(SKIN[4], 38, 18) + hp('M14 31 Q14 15 32 15 Q50 15 50 31 Q44 25 32 25 Q20 25 14 31 Z', '#2b2d42')
+    + hr(13, 25, 38, 6, 3, c1, 2.5) + hp('M50 27 L61 22 L59 31 Z', c1, 2)
+    + eAngry(38, 7) + hp('M24.5 44 Q32 52 39.5 44 Z', c2, 2.5) + hr(39, 40, 8, 4, 1.5, '#f4d35e', 1.5),
+
+  /* ---------- assassins ---------- */
+  sable: (c1, c2) => HSH // hooded stalker
+    + hp('M10 58 Q8 20 32 7 Q56 20 54 58 Z', c1) + he(32, 37, 14, 15, '#0b0b12', 2)
+    + eGlow(35, 6, c2, 3.4, 2) + hp('M17 44 Q32 52 47 44 L47 55 Q32 61 17 55 Z', c1, 2.5)
+    + hl('M22 48 Q32 53 42 48', 1.6, 'rgba(255,255,255,.15)'),
+  vex: (c1, c2) => HSH // imp
+    + hp('M18 23 Q10 13 14 4 Q18 14 25 16 Z', '#2b2d42', 2.5) + hp('M46 23 Q54 13 50 4 Q46 14 39 16 Z', '#2b2d42', 2.5)
+    + hp('M13 34 L2 27 L13 43 Z', c1, 2.5) + hp('M51 34 L62 27 L51 43 Z', c1, 2.5)
+    + hc(32, 37, 20, c1) + eSlit(34, 7, c2) + mFangs(44, 6.5) + `<path d="M18 40 l4 1 M46 40 l-4 1" stroke="${c2}" stroke-width="2" stroke-linecap="round"/>`,
+  nyx: (c1, c2) => HSH // ghost
+    + hp('M12 56 V30 Q12 10 32 10 Q52 10 52 30 V56 L46 51 L40 56 L34 51 L28 56 L22 51 L16 56 Z', c1)
+    + eGlow(32, 8, c2, 4.2, 3.2) + he(32, 43, 3, 4, '#000', 0) + hl('M18 22 Q20 17 25 16', 2, 'rgba(255,255,255,.2)'),
+  razz: (c1, c2) => HSH // fox
+    + hp('M12 28 L14 4 L28 18 Z', c1) + hp('M52 28 L50 4 L36 18 Z', c1) + `<path d="M15.5 21 L16.5 10 L24 17.5 Z M48.5 21 L47.5 10 L40 17.5 Z" fill="#2b2d42"/>`
+    + hp('M10 30 Q10 14 32 14 Q54 14 54 30 Q54 44 32 58 Q10 44 10 30 Z', c1)
+    + hp('M10 31 Q18 42 32 57 Q25 46 23 40 Q14 40 10 31 Z M54 31 Q46 42 32 57 Q39 46 41 40 Q50 40 54 31 Z', '#fff', 2)
+    + eSlit(31, 9, c2) + eBrows(31, 9) + hc(32, 50, 2.6, HK, 0),
+  wisp: (c1, c2) => HSH // wisp spirit
+    + hp('M32 58 Q14 56 14 40 Q14 28 24 22 Q22 30 28 30 Q26 18 38 7 Q36 20 44 24 Q52 30 50 42 Q50 56 32 58 Z', c1)
+    + `<path d="M32 52 Q21 50 21 41 Q21 34 27 31 Q30 37 34 36 Q33 28 39 22 Q38 31 42 34 Q45 38 44 43 Q43 51 32 52 Z" fill="#fff" opacity=".7"/>`
+    + `<circle cx="27" cy="41" r="3" fill="${c2}"/><circle cx="37" cy="41" r="3" fill="${c2}"/>` + mSmile(47, 3.5, c2),
+  shiv: (c1, c2) => HSH // masked thief
+    + hHead(SKIN[1], 38, 18) + hp('M13 30 Q13 10 32 10 Q51 10 51 30 Z', c1) + hr(12, 26, 40, 6, 3, c1, 2.5) + hl('M18 29 H46', 1.4, c2)
+    + hp('M13.5 32.5 Q32 28 50.5 32.5 L50.5 39.5 Q32 35 13.5 39.5 Z', '#0b0b12', 2)
+    + he(25, 35.5, 3, 2, '#fff', 0) + he(39, 35.5, 3, 2, '#fff', 0) + mSmirk(46) + hl('M26 50 l.1 0 M30 51 l.1 0 M34 51 l.1 0 M38 50 l.1 0', 1.6, 'rgba(0,0,0,.35)'),
+  slink: (c1, c2) => HSH // ninja
+    + hp('M50 25 L62 18 L58 29 Z', c1, 2.5) + hp('M50 29 L62 33 L54 35 Z', c1, 2.5)
+    + hc(32, 36, 21, c1) + hr(14, 29, 36, 11, 5.5, SKIN[0], 2.5) + eAngry(35, 7)
+    + hr(24, 17, 16, 7, 2, c2, 2) + hl('M28 20.5 H36', 1.8),
+  mamba: (c1, c2) => HSH // snake
+    + hp('M9 36 Q9 14 32 14 Q55 14 55 36 Q55 50 32 54 Q9 50 9 36 Z', c1)
+    + `<path d="M22 17 L32 26 L42 17 Q32 13 22 17 Z M12 32 L17 26 L19 33 Z M52 32 L47 26 L45 33 Z" fill="${c2}"/>`
+    + eSlit(32, 11, c2) + `<circle cx="29" cy="40" r="1.1" fill="${c2}"/><circle cx="35" cy="40" r="1.1" fill="${c2}"/>`
+    + hl('M18 45 Q32 51 46 45', 2.4, c2) + `<path d="M24 46.5 l1.5 6 l2 -5 Z M38.5 47.5 l2 5 l1.5 -6 Z" fill="#fff"/>`
+    + hl('M32 51 V58 M32 58 L29 61 M32 58 L35 61', 2, '#ff4d6d'),
+  hush: (c1, c2) => HSH // bat
+    + hp('M10 31 L7 3 L27 19 Z', c1) + hp('M54 31 L57 3 L37 19 Z', c1) + `<path d="M12 25 L11 10 L22 19 Z M52 25 L53 10 L42 19 Z" fill="${c2}" opacity=".5"/>`
+    + hc(32, 38, 19, c1) + he(32, 41, 13, 11, '#fff', 0).replace('fill="#fff"', 'fill="#fff" opacity=".12"')
+    + eWide(35, 7, 5) + hp('M29 42 L32 46 L35 42 Z', '#2b2d42', 1.5) + mSmile(48, 4.5) + `<path d="M29 50 l1.2 2.6 l1.2 -2.2 Z M33 50.2 l1.2 2.4 l1.2 -2.6 Z" fill="#fff"/>`,
+  marrow: (c1, c2) => HSH // skeleton
+    + hp('M12 32 Q12 10 32 10 Q52 10 52 32 Q52 42 46 46 V55 H18 V46 Q12 42 12 32 Z', c1)
+    + he(24, 32, 6, 6.5, '#1b1b1b', 2) + he(40, 32, 6, 6.5, '#1b1b1b', 2) + hc(24, 33, 1.8, c2, 0) + hc(40, 33, 1.8, c2, 0)
+    + hp('M30 43 L32 38.5 L34 43 Z', '#1b1b1b', 1.5) + hl('M19 48 H45 M24 46 V55 M29 46 V55 M35 46 V55 M40 46 V55', 2)
+    + hl('M38 11 L36 17 L40 21', 1.8),
+
+  /* ---------- marksmen ---------- */
+  juno: (c1, c2) => HSH // astronaut
+    + hl('M49 17 L56 9', 2.5) + hc(56.5, 8.5, 2.8, c1, 1.5)
+    + hc(32, 35, 23, c2) + he(32, 37, 16, 14, '#9bd1ff', 2.5)
+    + `<circle cx="32" cy="40" r="10.5" fill="${SKIN[0]}"/><path d="M21.5 38 Q22 28 32 28 Q42 28 42.5 38 Q37 33 32 34 Q26 33 21.5 38 Z" fill="#6b3e26"/>`
+    + eDots(39, 4.2, 2.2) + mSmile(44.5, 2.8) + hl('M20 30 Q23 24 29 23', 2.5, 'rgba(255,255,255,.8)')
+    + hr(15, 53, 34, 7, 3, c1, 2.5),
+  halo: (c1, c2) => HSH // owl
+    + hp('M12 50 Q10 21 18 16 L13 5 L26 12.5 Q32 11 38 12.5 L51 5 L46 16 Q54 21 52 50 Q50 58 32 58 Q14 58 12 50 Z', c1)
+    + hc(24, 31, 9, '#fff8dc', 2.5) + hc(40, 31, 9, '#fff8dc', 2.5)
+    + hc(24, 31, 4.5, c2, 0) + hc(40, 31, 4.5, c2, 0) + hc(25.5, 29.5, 1.4, '#fff', 0) + hc(41.5, 29.5, 1.4, '#fff', 0)
+    + hp('M29 39 L35 39 L32 45.5 Z', '#f77f00', 2) + hl('M23 50 l2.5 2.5 l2.5 -2.5 M29.5 52 l2.5 2.5 l2.5 -2.5 M36 50 l2.5 2.5 l2.5 -2.5', 1.6, c2),
+  quill: (c1, c2) => HSH // porcupine
+    + hp('M8 46 L3 36 L10 33 L5 23 L14 22 L11 12 L20 15 L21 5 L28 11 L32 3 L36 11 L43 5 L44 15 L53 12 L50 22 L59 23 L54 33 L61 36 L56 46 Z', c1)
+    + he(32, 42, 15.5, 13.5, '#f4d8a8') + eDots(39.5, 6) + he(32, 45.5, 3.6, 2.7, c2, 1.6) + mSmile(50, 3),
+  sparrow: (c1, c2) => HSH // pilot
+    + hHead(SKIN[3], 38, 18)
+    + hp('M12 37 Q12 12 32 12 Q52 12 52 37 L48 37 Q48 23 32 23 Q16 23 16 37 Z', c1)
+    + hp('M12 34 H18 V47 Q14 49 12 45 Z M52 34 H46 V47 Q50 49 52 45 Z', c1, 2.5)
+    + hl('M14 20 H50', 3, '#2b2d42') + hc(25, 19.5, 5, '#9be7ff', 2.5) + hc(39, 19.5, 5, '#9be7ff', 2.5)
+    + eHappy(36, 7) + mGrin(43.5, 6) + [21, 23.5, 40.5, 43].map(x => `<circle cx="${x}" cy="41.5" r="1" fill="#6b3a1e"/>`).join('')
+    + hp('M18 54.5 Q32 60 46 54.5 L44 60.5 Q32 64 20 60.5 Z', c2, 2.5),
+  flint: (c1, c2) => HSH // lizard
+    + hp('M8 31 L4 16 L14 22 L16 8 L24 18 L32 5 L40 18 L48 8 L50 22 L60 16 L56 31 Z', c2)
+    + he(32, 38, 20.5, 18, c1) + `<circle cx="20" cy="45" r="1.6" fill="#fff" opacity=".25"/><circle cx="44" cy="44" r="2" fill="#fff" opacity=".25"/><circle cx="40" cy="51" r="1.3" fill="#fff" opacity=".25"/>`
+    + eSlit(33, 9, '#ffd23f') + `<circle cx="28.5" cy="43" r="1.2" fill="${HK}"/><circle cx="35.5" cy="43" r="1.2" fill="${HK}"/>` + hl('M18 48 Q32 52.5 46 46', 2.4),
+  starling: (c1, c2) => HSH // cyborg
+    + hHead(SKIN[0], 38, 18) + hp('M33 21 Q46 22 49 33 V46 Q44 53 33 53 Z', '#adb5bd', 2.5)
+    + hp('M11 45 Q8 13 32 12 Q56 13 53 45 L48 45 Q48 26 33 24 Q22 25 18 30 Q17.5 38 18 45 Z', c1)
+    + hc(25, 37, 3.2, HK, 0) + hc(26, 35.8, 1.1, '#fff', 0)
+    + hc(40, 37, 4.6, '#2b2d42', 2) + hc(40, 37, 2.2, c2, 0) + mFlat(46, 4) + hc(45.5, 47, 1.4, HK, 0) + hl('M34 30 H46', 1.6, 'rgba(0,0,0,.3)'),
+  volley: (c1, c2) => HSH // frog
+    + hc(20, 22, 9, c1) + hc(44, 22, 9, c1)
+    + hp('M8 44 Q8 26 20 26 H44 Q56 26 56 44 Q56 56 32 56 Q8 56 8 44 Z', c1)
+    + `<path d="M12 27 H52 V30 H12 Z" fill="${c1}"/>`
+    + he(20, 21, 5.5, 5.5, '#fff', 2) + he(44, 21, 5.5, 5.5, '#fff', 2) + hc(21, 21.5, 2.6, HK, 0) + hc(45, 21.5, 2.6, HK, 0)
+    + hl('M14 41 Q32 52 50 41', 2.6) + `<circle cx="40" cy="33" r="2.2" fill="${c2}"/><circle cx="46" cy="37" r="1.6" fill="${c2}"/><circle cx="21" cy="35" r="1.8" fill="${c2}"/><circle cx="17" cy="47" r="2.5" fill="#fff" opacity=".35"/><circle cx="47" cy="47" r="2.5" fill="#fff" opacity=".35"/>`,
+  beacon: (c1, c2) => HSH // lighthouse robot
+    + hl('M20 8 L14 3 M44 8 L50 3', 2.5, '#ffe66d') + hp('M23 15 L27 6 H37 L41 15 Z', c2) + hr(26, 9, 12, 6, 2, '#fff3b0', 2)
+    + hr(12, 16, 40, 39, 8, c1) + hl('M12 50 H52', 2, 'rgba(0,0,0,.25)')
+    + hr(17, 23, 30, 21, 5, c2, 2.5) + hr(22, 28, 6, 8, 2, '#7ae582', 0) + hr(36, 28, 6, 8, 2, '#7ae582', 0) + hl('M27 40 Q32 42.5 37 40', 2, '#7ae582')
+    + hc(11, 35, 3, c2, 2) + hc(53, 35, 3, c2, 2),
+  harpoon: (c1, c2) => HSH // deep-sea diver
+    + hl('M51 44 Q61 50 57 60', 3.5, '#495057') + hc(32, 34, 23, c1)
+    + hc(32, 34, 13, '#a8dadc', 3) + `<circle cx="32" cy="35.5" r="8" fill="${SKIN[2]}"/>` + eDots(34, 3.8, 1.8) + he(32, 39.5, 1.6, 1.4, '#7a1f2b', 1.2)
+    + hl('M24 27 Q26 23.5 30 23', 2, 'rgba(255,255,255,.8)')
+    + [[32, 16.5], [49.5, 34], [14.5, 34], [32, 51.5]].map(([x, y]) => hc(x, y, 2, c2, 1.2)).join('') + hr(13, 52, 38, 7, 3, c2, 2.5),
+  echo: (c1, c2) => HSH // dolphin
+    + hp('M29 13 Q35 2 44 5 Q38 9 38 16 Z', c1)
+    + hp('M9 40 Q9 14 31 14 Q51 14 53 33 Q55 39 61 41 Q57 48 48 46 Q40 54 28 54 Q9 52 9 40 Z', c1)
+    + `<path d="M13 44 Q23 52 39 50 Q47 48 52 44 Q40 46.5 30 44.5 Q20 44 13 44 Z" fill="#caf0f8"/>`
+    + hc(30, 31, 3.6, c2, 0) + hc(31.2, 29.8, 1.2, '#fff', 0) + hl('M40 41.5 Q48 44 57 41.5', 2.4) + hc(24, 20, 1.6, HK, 0),
+
+  /* ---------- throwers ---------- */
+  kettle: (c1, c2) => HSH // chef
+    + hp('M18 22 Q10 22 12 14 Q14 6 22 8 Q26 2 32 4 Q38 2 42 8 Q50 6 52 14 Q54 22 46 22 Z', '#fff') + hr(17, 19, 30, 7, 1, '#fff', 2.5)
+    + hHead(SKIN[1], 40, 16.5) + he(22.5, 44, 3, 2, '#ff8fa3', 0) + he(41.5, 44, 3, 2, '#ff8fa3', 0)
+    + eHappy(38.5, 6.5) + mGrin(45.5, 5) + hp('M20 56 L32 62.5 L44 56 L32 58.5 Z', c1, 2.2) + hc(32, 58.5, 2, c2, 1.4),
+  pyra: (c1, c2) => HSH // dragon
+    + hp('M18 20 Q12 10 16 2 Q20 12 26 14 Z', c2, 2.5) + hp('M46 20 Q52 10 48 2 Q44 12 38 14 Z', c2, 2.5)
+    + hp('M12 34 Q12 14 32 14 Q52 14 52 34 Q52 44 46 48 Q40 56 32 56 Q24 56 18 48 Q12 44 12 34 Z', c1)
+    + he(32, 46, 12, 8, '#ff9a6a', 2.5) + hc(27, 44.5, 1.5, HK, 0) + hc(37, 44.5, 1.5, HK, 0)
+    + hc(9, 45, 3, '#dee2e6', 1.5) + hc(5.5, 40, 2.2, '#dee2e6', 1.5)
+    + eSlit(30, 8, '#ffd23f') + eBrows(30, 8) + hl('M26 50 Q32 53 38 50', 2.4) + `<path d="M35.5 50.8 l1 2.6 l1.4 -2.8 Z" fill="#fff"/>`,
+  pip: (c1, c2) => HSH // mushroom
+    + hp('M16 34 Q14 57 32 58 Q50 57 48 34 Z', '#f4e3c1')
+    + hp('M6 32 Q6 8 32 8 Q58 8 58 32 Q50 37 32 37 Q14 37 6 32 Z', c2)
+    + `<circle cx="20" cy="20" r="4" fill="#fff"/><circle cx="34" cy="14" r="3" fill="#fff"/><circle cx="46" cy="22" r="4.5" fill="#fff"/><circle cx="28" cy="28" r="2.5" fill="#fff"/>`
+    + eDots(44, 7) + mSmile(50.5, 4) + he(21, 49, 2.6, 1.6, 'rgba(255,120,120,.45)', 0) + he(43, 49, 2.6, 1.6, 'rgba(255,120,120,.45)', 0)
+    + hp('M20 57 Q24 52 30 55 Q26 59 20 57 Z', c1, 2),
+  mortar: (c1, c2) => HSH // mole
+    + hc(32, 38, 21, '#5e4b3c') + hr(11, 26, 42, 6, 3, c1, 2)
+    + hc(24, 30, 6.5, '#ffd166', 2.5) + hc(40, 30, 6.5, '#ffd166', 2.5) + hl('M21 27.5 L23.5 26 M37 27.5 L39.5 26', 1.8, '#fff')
+    + he(32, 46, 8.5, 6, '#e9a6a6', 2.5) + he(32, 43.5, 3.2, 2.2, '#ff6b8b', 1.5)
+    + hl('M15 44 L23 45 M15 48 L23 47.5 M49 44 L41 45 M49 48 L41 47.5', 1.4, c2) + hr(30, 50.5, 4, 4.2, 1, '#fff', 1.5),
+  splat: (c1, c2) => HSH // slime
+    + hp('M10 50 Q8 30 18 20 Q26 12 34 14 Q46 12 52 24 Q58 36 54 50 Q56 58 48 56 Q44 60 38 56 Q30 62 24 56 Q16 60 14 54 Q8 56 10 50 Z', c1)
+    + he(21, 24, 4.5, 2.6, 'rgba(255,255,255,.6)', 0) + `<circle cx="43" cy="45" r="2.6" fill="${c2}"/><circle cx="19" cy="47" r="1.8" fill="${c2}"/><circle cx="47" cy="30" r="1.5" fill="${c2}"/>`
+    + eWide(34, 8, 5) + mOpen(42, 3.6, 3.2) + hp('M44 56 Q44 62.5 46.5 62.5 Q49 62.5 48.5 56 Z', c1, 2),
+  clod: (c1, c2) => HSH // mud clod
+    + hp('M12 40 Q8 30 14 24 Q14 14 24 14 Q30 8 38 12 Q48 10 50 20 Q58 26 54 36 Q58 46 50 52 Q46 60 34 58 Q22 60 16 54 Q8 50 12 40 Z', c1)
+    + hp('M26 15 L24 4 L30 10 L32 2 L35 10 L40 4 L38 15 Z', c2, 2)
+    + hc(18, 47, 2.4, '#b08968', 1.5) + hc(47, 25, 2, '#b08968', 1.5) + hc(46, 50, 1.6, '#b08968', 1.2)
+    + eDots(35, 7) + hl('M18.5 27 L29.5 30.5 M45.5 27 L34.5 30.5', 3.4) + mFrown(44),
+  kaboo: (c1, c2) => HSH // alarm clock
+    + hc(15, 15, 7, c2) + hc(49, 15, 7, c2) + hl('M32 7 V13', 3) + hc(32, 6, 2.6, '#495057', 1.5)
+    + hl('M20 55 L15 61 M44 55 L49 61', 3) + hc(32, 36, 22, c1) + hc(32, 36, 16, '#fff8e7', 2.5)
+    + hl('M32 21.5 V24 M46.5 36 H44 M32 50.5 V48 M17.5 36 H20', 2) + eDots(33, 6) + mGrin(39.5, 5),
+  pellet: (c1, c2) => HSH // hamster
+    + hc(16, 21, 6.5, '#e9b872') + hc(48, 21, 6.5, '#e9b872') + hc(16, 21, 3, '#ff8fa3', 0) + hc(48, 21, 3, '#ff8fa3', 0)
+    + hp('M10 40 Q10 18 32 18 Q54 18 54 40 Q54 56 32 56 Q10 56 10 40 Z', '#e9b872')
+    + `<ellipse cx="32" cy="44" rx="12" ry="10" fill="#fff7e6"/>` + he(16, 44, 6.5, 5.5, '#f3d9a4', 2) + he(48, 44, 6.5, 5.5, '#f3d9a4', 2)
+    + `<circle cx="24" cy="35" r="3.4" fill="${c2}"/><circle cx="40" cy="35" r="3.4" fill="${c2}"/><circle cx="25" cy="33.8" r="1.1" fill="#fff"/><circle cx="41" cy="33.8" r="1.1" fill="#fff"/>`
+    + he(32, 40, 2.6, 1.8, '#ff8fa3', 1.2) + hr(29.5, 45.5, 5, 5.5, 1, '#fff', 1.5) + hl('M32 45.5 V51', 1.2)
+    + hp('M30 18 Q34 7 45 10 Q41 18 30 18 Z', c1, 2),
+  sprocket: (c1, c2) => HSH // twin critters
+    + hc(43, 37, 15.5, '#ffba49') + hp('M37 22 Q43 14 49 22 Q46 19 43 22 Q40 19 37 22 Z', c2, 2)
+    + eHappy(35, 5.5, null, 43)
+    + hl('M38 43 Q43 47 48 43', 2.6)
+    + hc(20, 41, 14, c1) + hl('M20 27 Q18 21 22 19', 2.6, c2) + hc(22.5, 18.5, 2.4, c2, 1.5)
+    + `<circle cx="15" cy="39" r="2.6" fill="${HK}"/><circle cx="25" cy="39" r="2.6" fill="${HK}"/><circle cx="15.8" cy="38" r=".9" fill="#fff"/><circle cx="25.8" cy="38" r=".9" fill="#fff"/>`
+    + he(20, 47, 3, 2.6, '#7a1f2b', 2.2),
+
+  /* ---------- supports ---------- */
+  moss: (c1, c2) => HSH // moss sloth
+    + hp(hScallop(32, 36, 22, 14, 3.5), c1)
+    + hp('M14 37 Q14 26 24 26 Q32 30 40 26 Q50 26 50 37 Q50 51 32 53 Q14 51 14 37 Z', c2)
+    + he(23, 36, 6, 4, '#6b4f3a', 0) + he(41, 36, 6, 4, '#6b4f3a', 0) + hc(23.5, 36, 2, HK, 0) + hc(40.5, 36, 2, HK, 0)
+    + he(32, 42, 3, 2.2, HK, 0) + mSmile(46.5, 4) + hc(45, 14, 3.2, '#ffafcc', 1.5) + hc(45, 14, 1.2, '#ffd166', 0),
+  tink: (c1, c2) => HSH // gnome tinkerer
+    + hp('M14 31 Q21 19 31 3 Q42 18 50 31 Z', c1) + hc(26, 26, 4, '#ffd166', 2) + hc(38, 26, 4, '#ffd166', 2) + hl('M30 26 H34', 2)
+    + hc(32, 37, 15, SKIN[0]) + eDots(34, 6, 2.6)
+    + hp('M16 37 Q14 57 32 61 Q50 57 48 37 Q44 45 32 45 Q20 45 16 37 Z', '#f8f9fa')
+    + hp('M24 43 Q28 40.5 32 43.5 Q36 40.5 40 43 Q36 47 32 45.5 Q28 47 24 43 Z', '#f8f9fa', 2) + hc(32, 39.5, 4, c2, 2),
+  saffron: (c1, c2) => HSH // sunflower
+    + `<path d="M32 46 V62" stroke="#2d6a4f" stroke-width="4"/>` + hp('M32 57 Q22 50 17 57 Q26 62 32 57 Z', '#52b788', 2)
+    + Array.from({ length: 12 }, (_, i) => `<ellipse cx="32" cy="12" rx="5" ry="9" fill="${c1}" ${hst(2)} transform="rotate(${i * 30} 32 32)"/>`).join('')
+    + hc(32, 32, 13.5, '#8a4b2a') + eHappy(30, 5, '#fff') + mSmile(36, 4, '#fff') + `<circle cx="32" cy="32" r="13.5" fill="none" stroke="${c2}" stroke-width="1.6" stroke-dasharray="1.5 2.5" opacity=".6"/>`,
+  wren: (c1, c2) => HSH // songbird
+    + hp('M28 17 Q26 2 36 4 Q32 8 38 10 Q34 12 36 17 Z', c2, 2.5) + hc(32, 37, 21, c1)
+    + hl('M13 44 Q18 51 24 51 M51 44 Q46 51 40 51', 2, '#adb5bd')
+    + eDots(34, 7) + hp('M27 40 L37 40 L32 48 Z', '#ffb703', 2) + he(21, 41, 2.8, 1.8, c2, 0).replace('fill="', 'opacity=".45" fill="') + he(43, 41, 2.8, 1.8, c2, 0).replace('fill="', 'opacity=".45" fill="'),
+  bloom: (c1, c2) => HSH // bunny
+    + he(23, 15, 5.5, 13, c1) + he(41, 15, 5.5, 13, c1) + `<ellipse cx="23" cy="16" rx="2.6" ry="9" fill="#fff0f6"/><ellipse cx="41" cy="16" rx="2.6" ry="9" fill="#fff0f6"/>`
+    + hc(32, 40, 19, c1) + eHappy(38.5, 7) + he(20, 45, 3, 2, '#ff85a1', 0) + he(44, 45, 3, 2, '#ff85a1', 0)
+    + hp('M30 43.5 H34 L32 45.8 Z', '#ff4d6d', 1.2) + hl('M32 46 V48 M29 49 Q32 51.5 35 49', 2)
+    + hp('M43 6 Q50 2 52 8 Q46 10 43 6 Z', c2, 1.8) + hc(46, 9, 2.6, '#fff', 1.5),
+  solace: (c1, c2) => HSH // sheep
+    + hp(hScallop(32, 36, 22, 13, 4), c1) + he(16, 36, 6.5, 3.2, c2, 2) + he(48, 36, 6.5, 3.2, c2, 2)
+    + he(32, 41, 12, 13, c2) + hc(27, 27, 5, c1, 0) + hc(32, 25.5, 5, c1, 0) + hc(37, 27, 5, c1, 0)
+    + eSleepy(39, 5.5, '#fff') + mSmile(47, 3, '#fff'),
+  chime: (c1, c2) => HSH // jellyfish
+    + hl('M18 42 Q14 50 18 56 M25 44 Q22 52 26 60 M32 44 Q34 52 31 61 M39 44 Q42 52 38 60 M46 42 Q50 50 46 56', 3, c2)
+    + hp('M8 40 Q8 10 32 10 Q56 10 56 40 Q52 45 44 41 Q38 46 32 42 Q26 46 20 41 Q12 45 8 40 Z', c1)
+    + he(21, 20, 5, 3, 'rgba(255,255,255,.6)', 0) + eHappy(29, 7) + mSmile(34.5, 3.5) + he(20, 33, 2.6, 1.6, 'rgba(255,120,150,.5)', 0) + he(44, 33, 2.6, 1.6, 'rgba(255,120,150,.5)', 0),
+  tonic: (c1, c2) => HSH // axolotl
+    + hp('M13 28 L2 20 L10 31 L0 33 L10 37 L2 44 L15 39 Z', '#ff8fab', 2) + hp('M51 28 L62 20 L54 31 L64 33 L54 37 L62 44 L49 39 Z', '#ff8fab', 2)
+    + he(32, 38, 21, 17.5, c1) + `<circle cx="22" cy="35" r="3.4" fill="${c2}"/><circle cx="42" cy="35" r="3.4" fill="${c2}"/><circle cx="23" cy="33.8" r="1.1" fill="#fff"/><circle cx="43" cy="33.8" r="1.1" fill="#fff"/>`
+    + mSmile(43, 8) + he(16, 42, 2.8, 1.8, 'rgba(255,120,150,.6)', 0) + he(48, 42, 2.8, 1.8, 'rgba(255,120,150,.6)', 0) + `<circle cx="38" cy="26" r="1.6" fill="#fff" opacity=".45"/><circle cx="26" cy="49" r="1.3" fill="#fff" opacity=".45"/>`,
+  balm: (c1, c2) => HSH // koala
+    + hc(13, 25, 10, '#a7a9ac') + hc(51, 25, 10, '#a7a9ac') + `<circle cx="13" cy="25" r="5" fill="#f1f1f1"/><circle cx="51" cy="25" r="5" fill="#f1f1f1"/>`
+    + hc(32, 38, 19, '#a7a9ac') + he(32, 42, 6, 7.5, '#3d3d3d', 2) + eSleepy(33, 10) + hl('M28 51.5 Q32 53.5 36 51.5', 2)
+    + hp('M40 51 Q48 44 55 49 Q48 55 40 51 Z', '#8fbf8f', 2) + hl('M42 51 L54 49', 1.2, '#2d6a4f') + hc(32, 22, 2, c2, 1.2),
+  coda: (c1, c2) => HSH // DJ
+    + hp(hScallop(32, 30, 20, 12, 4), c1) + hHead(SKIN[5], 40, 15)
+    + hl('M13 38 Q13 14 32 14 Q51 14 51 38', 4, c2) + hr(8, 32, 9, 14, 3, c2, 2) + hr(47, 32, 9, 14, 3, c2, 2) + hc(12.5, 39, 2, c1, 0) + hc(51.5, 39, 2, c1, 0)
+    + eShades(39) + mGrin(46.5, 5),
+
+  /* ---------- controllers ---------- */
+  nimbus: (c1, c2) => HSH // witch
+    + hp('M12 52 Q10 26 20 22 H44 Q54 26 52 52 Q46 46 44 34 H20 Q18 46 12 52 Z', c1)
+    + hc(32, 38, 15, '#b5e48c') + eDots(37, 6) + mSmirk(44) + hc(39.5, 43, 1.2, HK, 0)
+    + hp('M18 24 Q24 14 30 4 Q35 1 41 8 Q36 10 38 14 Q42 20 46 24 Z', c2) + hp('M7 24 H57 L51 28.5 H13 Z', c2) + hr(19, 19, 26, 5, 1, c1, 2),
+  glacia: (c1, c2) => HSH // snowman
+    + hc(32, 51, 11.5, c1) + hc(32, 51.5, 1.5, HK, 0) + hc(32, 56.5, 1.5, HK, 0)
+    + hc(32, 29, 15, c1) + hl('M17 29 Q17 11 32 11 Q47 11 47 29', 3, c2) + hc(16.5, 29, 4.5, c2, 2) + hc(47.5, 29, 4.5, c2, 2)
+    + `<circle cx="27" cy="26" r="2" fill="${HK}"/><circle cx="37" cy="26" r="2" fill="${HK}"/>` + hp('M32 30 L44 32.5 L32 33.5 Z', '#f77f00', 1.5)
+    + [26, 29, 32, 35, 38].map((x, i) => `<circle cx="${x}" cy="${37 + Math.abs(i - 2) * -.6}" r="1.1" fill="${HK}"/>`).join('')
+    + hp('M18 41 Q32 47 46 41 L46 46 Q32 51 18 46 Z', c2, 2.5) + hp('M38 45 L42 56 L35 55 Z', c2, 2),
+  static: (c1, c2) => HSH // spark ball
+    + hl('M4 12 L10 16 L6 18 L12 22 M60 46 L54 49 L58 51 L52 55', 2, c1)
+    + hp(hStar(32, 36, 26, 17, 10), c1) + hc(32, 36, 14, '#fff7b0', 2.5)
+    + `<circle cx="26.5" cy="34" r="2.8" fill="${c2}"/><circle cx="37.5" cy="34" r="2.8" fill="${c2}"/><circle cx="27.4" cy="33" r="1" fill="#fff"/><circle cx="38.4" cy="33" r="1" fill="#fff"/>` + mGrin(39.5, 5),
+  orbit: (c1, c2) => HSH // three-eyed alien
+    + `<ellipse cx="32" cy="38" rx="29" ry="6" fill="none" stroke="${c2}" stroke-width="2.5" transform="rotate(-12 32 38)"/>`
+    + hl('M24 17 L18 5', 2.5) + hc(17.5, 4.5, 3, c2, 1.5) + hl('M40 17 L46 5', 2.5) + hc(46.5, 4.5, 3, c2, 1.5)
+    + hp('M10 30 Q10 10 32 10 Q54 10 54 30 Q54 46 32 58 Q10 46 10 30 Z', c1)
+    + hc(22, 31, 5, '#fff', 2) + hc(42, 31, 5, '#fff', 2) + hc(32, 22, 4.5, '#fff', 2)
+    + `<circle cx="22.8" cy="31.5" r="2.3" fill="${HK}"/><circle cx="42.8" cy="31.5" r="2.3" fill="${HK}"/><circle cx="32.6" cy="22.5" r="2.1" fill="${HK}"/>`
+    + mSmile(43, 4) + `<path d="M3.5 41.5 A29 6 -12 0 0 60 29" fill="none" stroke="${c2}" stroke-width="2.5"/>`,
+  rift: (c1, c2) => HSH // void rift
+    + hc(32, 36, 22, c1) + `<path d="M32 14 L28 26 L34 30 L28 40 L33 46 L30 58" fill="none" stroke="${c2}" stroke-width="6" stroke-opacity=".3" stroke-linejoin="round"/>`
+    + `<path d="M32 14 L28 26 L34 30 L28 40 L33 46 L30 58" fill="none" stroke="${c2}" stroke-width="2.6" stroke-linejoin="round"/>`
+    + eGlow(32, 11, c2, 4, 2.4) + `<circle cx="51" cy="18" r="1.6" fill="${c2}"/><circle cx="12" cy="24" r="1.2" fill="${c2}"/><circle cx="52" cy="49" r="1.1" fill="${c2}"/><circle cx="15" cy="49" r="1.4" fill="${c2}"/>`,
+  tether: (c1, c2) => HSH // monocled gentleman
+    + hHead(SKIN[1], 36, 18) + hp('M16 22 Q16 6 32 6 Q48 6 48 22 Z', c2) + `<rect x="16" y="16.5" width="32" height="4" fill="#1b1b3a"/>` + he(32, 22, 20, 3.8, c2, 2.5)
+    + hc(25, 33, 3, HK, 0) + hc(26, 32, 1, '#fff', 0) + hc(39, 33, 5.5, 'rgba(255,255,255,.35)', 2.2) + hc(39, 33, 2.6, HK, 0) + hl('M44 35.5 Q48 44 46 51', 1.4, '#ffd166')
+    + hp('M19 42 Q25.5 35.5 32 40 Q38.5 35.5 45 42 Q41 40 38.5 43 Q32 42 25.5 43 Q23 40 19 42 Z', '#5c4033', 2)
+    + hp('M23.5 54 L32 57.5 L40.5 54 L40.5 60.5 L32 57.5 L23.5 60.5 Z', c1, 2),
+  gyro: (c1, c2) => HSH // roller girl
+    + hc(10, 41, 8, c1) + hc(54, 41, 8, c1) + hc(15.5, 36.5, 2.6, c2, 1.5) + hc(48.5, 36.5, 2.6, c2, 1.5)
+    + hHead(SKIN[2], 38, 18) + hp('M13 33 Q13 13 32 13 Q51 13 51 33 Q32 25 13 33 Z', c2) + hl('M22 18 Q26 15 32 15', 2, 'rgba(255,255,255,.5)')
+    + hp('M15 35 Q22 29 28 31 Q32 27 36 31 Q42 29 49 35 Q40 32 32 33 Q24 32 15 35 Z', c1, 2)
+    + eHappy(39, 7) + [21, 23.5, 40.5, 43].map(x => `<circle cx="${x}" cy="44" r="1" fill="#8d4a2a"/>`).join('') + mGrin(46, 6),
+  warden: (c1, c2) => HSH // bulldog
+    + hp('M13 22 Q6 26 8 37 Q14 35 19 26 Z', '#a47148', 2.5) + hp('M51 22 Q58 26 56 37 Q50 35 45 26 Z', '#a47148', 2.5)
+    + hp('M12 30 Q12 16 32 16 Q52 16 52 30 Q56 44 50 52 Q42 58 32 58 Q22 58 14 52 Q8 44 12 30 Z', '#d4a373')
+    + hl('M28 23 Q32 21 36 23', 2, 'rgba(0,0,0,.3)') + he(32, 46, 14, 9, c2) + he(32, 40, 5, 3.5, HK, 0)
+    + hl('M19 50 Q32 46 45 50', 2.4) + `<path d="M23.5 49.5 l2 -4 l2 4 Z M36.5 49.5 l2 -4 l2 4 Z" fill="#fff"/>` + eAngry(31, 8)
+    + hr(15, 56, 34, 6, 3, c1, 2) + [21, 27, 33, 39, 45].map(x => `<circle cx="${x - 1}" cy="59" r="1.2" fill="#e5e5e5"/>`).join(''),
+  murk: (c1, c2) => (c1 = c1 === '#3c3c3c' ? '#55566b' : c1, HSH) // glowing octopus
+    + hp('M12 40 Q10 56 4 58 Q14 60 20 50 Q22 60 26 62 Q30 56 30 50 Q34 60 38 62 Q42 56 42 50 Q46 60 56 58 Q50 54 52 40 Z', c1)
+    + he(32, 30, 20.5, 18.5, c1)
+    + `<circle cx="21" cy="19" r="2.4" fill="${c2}"/><circle cx="42" cy="17" r="2" fill="${c2}"/><circle cx="47" cy="29" r="1.6" fill="${c2}"/><circle cx="16" cy="32" r="1.5" fill="${c2}"/><circle cx="12" cy="55" r="1.3" fill="${c2}"/><circle cx="50" cy="55" r="1.3" fill="${c2}"/>`
+    + eWide(30, 8, 5) + mSmile(40.5, 3.5),
+  lantern: (c1, c2) => HSH // paper lantern
+    + hl('M32 1 V7', 2.5) + hl('M32 59 V64', 2.5, '#e63946')
+    + hp('M22 12 Q8 20 8 33 Q8 46 22 54 H42 Q56 46 56 33 Q56 20 42 12 Z', c1)
+    + he(32, 33, 13, 11, 'rgba(255,255,255,.35)', 0) + hl('M10.5 24 Q32 28.5 53.5 24 M8.5 36 Q32 40.5 55.5 36 M12 47 Q32 51 52 47', 1.6, 'rgba(0,0,0,.22)')
+    + hr(21, 6, 22, 7, 2, c2) + hr(21, 53, 22, 7, 2, c2) + eHappy(31, 6.5) + mSmile(37, 4)
+};
 /* ===================== UI CORE ===================== */
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3522,6 +3912,7 @@ function potRange(p) {
 
 /* ---------- sprites ---------- */
 function heroG(h) {
+  if (HERO_ART[h.id]) return HERO_ART[h.id](h.c1 || '#888', h.c2 || '#ccc');
   const c1 = h.c1, c2 = h.c2, k = '#15161c';
   const acc = {
     helmet: `<path d="M12 34 Q32 4 52 34 Z" fill="${c2}" stroke="${k}" stroke-width="3"/><rect x="18" y="30" width="28" height="5" rx="2" fill="${k}"/>`,
@@ -5497,10 +5888,10 @@ ACT.edmove = (d, el) => {
   render();
 };
 function edHeroes(e) {
-  return `<p class="muted small">Rename heroes, change roles and colours, or hold some back so they release during the season.</p><div class="grid g3">${e.heroes.map((h, i) => `<div class="card"><div class="row">${heroSvg(h, 56)}<div class="grid" style="gap:6px;flex:1"><input class="in" data-c="hed" data-i2="${i}" data-k="name" value="${esc(h.name)}" maxlength="16">
+  return `<p class="muted small">Rename heroes, change roles and colours, or hold some back so they release during the season. Built-in heroes keep their own drawing in your colours.</p><div class="grid g3">${e.heroes.map((h, i) => `<div class="card"><div class="row">${heroSvg(h, 56)}<div class="grid" style="gap:6px;flex:1"><input class="in" data-c="hed" data-i2="${i}" data-k="name" value="${esc(h.name)}" maxlength="16">
     <select class="in" data-c="hed" data-i2="${i}" data-k="role">${ROLES.map(r => `<option ${h.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select></div></div>
     <div class="row" style="margin-top:8px"><input type="color" data-c="hed" data-i2="${i}" data-k="c1" value="${esc(h.c1)}" aria-label="Body colour"><input type="color" data-c="hed" data-i2="${i}" data-k="c2" value="${esc(h.c2)}" aria-label="Gear colour">
-    <select class="in" style="max-width:130px" data-c="hed" data-i2="${i}" data-k="shape">${['helmet', 'horns', 'rock', 'visor', 'hood', 'cap', 'hat', 'halo', 'goggles', 'crown', 'antenna', 'flame'].map(s => `<option ${h.shape === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+    ${HERO_ART[h.id] ? '' : `<select class="in" style="max-width:130px" data-c="hed" data-i2="${i}" data-k="shape" aria-label="Look">${['helmet', 'horns', 'rock', 'visor', 'hood', 'cap', 'hat', 'halo', 'goggles', 'crown', 'antenna', 'flame'].map(s => `<option ${h.shape === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`}
     <label class="chip"><input type="checkbox" data-c="hed" data-i2="${i}" data-k="released" ${h.released !== false && !h.future ? 'checked' : ''}> Released</label></div></div>`).join('')}</div>`;
 }
 ACT.hed = (d, el) => {
