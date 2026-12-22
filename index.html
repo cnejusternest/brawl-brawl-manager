@@ -412,7 +412,10 @@ input[type=range]{accent-color:var(--acc)}
 .tlheroes{display:flex;flex-wrap:wrap;gap:6px}
 .tlhero{display:inline-flex;align-items:center;gap:4px;border:2px solid var(--rc);background:#1f1f21;padding:2px 8px 2px 2px;font-size:13px;font-weight:600}
 </style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/lz-string/1.5.0/lz-string.min.js"></script>
+<script>
+/* lz-string 1.5.0 by pieroxy, MIT License (https://github.com/pieroxy/lz-string). Bundled so saves are always compressed, online or offline. */
+var LZString=function(){var r=String.fromCharCode,o="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=",n="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$",e={};function t(r,o){if(!e[r]){e[r]={};for(var n=0;n<r.length;n++)e[r][r.charAt(n)]=n}return e[r][o]}var i={compressToBase64:function(r){if(null==r)return"";var n=i._compress(r,6,function(r){return o.charAt(r)});switch(n.length%4){default:case 0:return n;case 1:return n+"===";case 2:return n+"==";case 3:return n+"="}},decompressFromBase64:function(r){return null==r?"":""==r?null:i._decompress(r.length,32,function(n){return t(o,r.charAt(n))})},compressToUTF16:function(o){return null==o?"":i._compress(o,15,function(o){return r(o+32)})+" "},decompressFromUTF16:function(r){return null==r?"":""==r?null:i._decompress(r.length,16384,function(o){return r.charCodeAt(o)-32})},compressToUint8Array:function(r){for(var o=i.compress(r),n=new Uint8Array(2*o.length),e=0,t=o.length;e<t;e++){var s=o.charCodeAt(e);n[2*e]=s>>>8,n[2*e+1]=s%256}return n},decompressFromUint8Array:function(o){if(null==o)return i.decompress(o);for(var n=new Array(o.length/2),e=0,t=n.length;e<t;e++)n[e]=256*o[2*e]+o[2*e+1];var s=[];return n.forEach(function(o){s.push(r(o))}),i.decompress(s.join(""))},compressToEncodedURIComponent:function(r){return null==r?"":i._compress(r,6,function(r){return n.charAt(r)})},decompressFromEncodedURIComponent:function(r){return null==r?"":""==r?null:(r=r.replace(/ /g,"+"),i._decompress(r.length,32,function(o){return t(n,r.charAt(o))}))},compress:function(o){return i._compress(o,16,function(o){return r(o)})},_compress:function(r,o,n){if(null==r)return"";var e,t,i,s={},u={},a="",p="",c="",l=2,f=3,h=2,d=[],m=0,v=0;for(i=0;i<r.length;i+=1)if(a=r.charAt(i),Object.prototype.hasOwnProperty.call(s,a)||(s[a]=f++,u[a]=!0),p=c+a,Object.prototype.hasOwnProperty.call(s,p))c=p;else{if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++),s[p]=f++,c=String(a)}if(""!==c){if(Object.prototype.hasOwnProperty.call(u,c)){if(c.charCodeAt(0)<256){for(e=0;e<h;e++)m<<=1,v==o-1?(v=0,d.push(n(m)),m=0):v++;for(t=c.charCodeAt(0),e=0;e<8;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}else{for(t=1,e=0;e<h;e++)m=m<<1|t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t=0;for(t=c.charCodeAt(0),e=0;e<16;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1}0==--l&&(l=Math.pow(2,h),h++),delete u[c]}else for(t=s[c],e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;0==--l&&(l=Math.pow(2,h),h++)}for(t=2,e=0;e<h;e++)m=m<<1|1&t,v==o-1?(v=0,d.push(n(m)),m=0):v++,t>>=1;for(;;){if(m<<=1,v==o-1){d.push(n(m));break}v++}return d.join("")},decompress:function(r){return null==r?"":""==r?null:i._decompress(r.length,32768,function(o){return r.charCodeAt(o)})},_decompress:function(o,n,e){var t,i,s,u,a,p,c,l=[],f=4,h=4,d=3,m="",v=[],g={val:e(0),position:n,index:1};for(t=0;t<3;t+=1)l[t]=t;for(s=0,a=Math.pow(2,2),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;c=r(s);break;case 2:return""}for(l[3]=c,i=c,v.push(c);;){if(g.index>o)return"";for(s=0,a=Math.pow(2,d),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;switch(c=s){case 0:for(s=0,a=Math.pow(2,8),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 1:for(s=0,a=Math.pow(2,16),p=1;p!=a;)u=g.val&g.position,g.position>>=1,0==g.position&&(g.position=n,g.val=e(g.index++)),s|=(u>0?1:0)*p,p<<=1;l[h++]=r(s),c=h-1,f--;break;case 2:return v.join("")}if(0==f&&(f=Math.pow(2,d),d++),l[c])m=l[c];else{if(c!==h)return null;m=i+i.charAt(0)}v.push(m),l[h++]=i+m.charAt(0),i=m,0==--f&&(f=Math.pow(2,d),d++)}}};return i}();"function"==typeof define&&define.amd?define(function(){return LZString}):"undefined"!=typeof module&&null!=module?module.exports=LZString:"undefined"!=typeof angular&&null!=angular&&angular.module("LZString",[]).factory("LZString",function(){return LZString});
+</script>
 <script>
 (function () {
 "use strict";
@@ -1130,34 +1133,56 @@ function hslHex(h, s, l) {
 // region starts in that region's Challengers, and its old Pro place goes to the strongest Challengers org back home.
 // The roster keeps its locals and its best other player (the one import a lineup allows); the rest are replaced by
 // local players of the same level, and the players let go become free agents. Returns a line for the welcome message.
-function relocateTeam(g, t, region, lg) {
-  if (!REGIONS.some(r => r.id === region)) return '';
-  const moving = region !== t.region, L = LEAGUE[lg] && LEAGUE[lg].region === region ? LEAGUE[lg] : null;
-  if (!moving && (t.league !== false || !L || L.id === t.lg)) return '';
-  const out = [];
-  if (moving && t.league !== false) {
-    const up = Object.values(g.teams).filter(x => x.region === t.region && x.league === false && !x.open).sort((a, b) => b.prestige - a.prestige)[0];
-    if (up) { up.league = true; out.push(`${up.name} take your old Pro Circuit place in ${regionName(t.region)}.`); }
-    t.league = false;
-  }
-  t.region = region;
-  t.lg = (L || leaguesOf(region).find(x => x.open) || leaguesOf(region)[0]).id;
-  out.unshift(`${t.name} now play Challengers ${leagueName(t.lg)}.`);
-  const set = homeSet(t), pool = LEAGUE[t.lg].pool;
+// Put the user's org where they chose at the start: div 'pro' (Pro Circuit), 'ch' (a Challengers
+// league) or 'q' (no league place yet: win the league qualifier first). Pro places stay 8 per region:
+// leaving one promotes the best Challengers org there, taking one drops the weakest Pro team.
+// two of three players in a lineup must be local: keep the locals and the best import, replace the rest
+function fitRoster(g, t, set, pool, place, out) {
   const ps = t.roster.map(id => g.players[id]).filter(Boolean).sort((a, b) => ovr(b) - ovr(a));
   const loc = ps.filter(p => set.has(p.country));
   if (loc.length < 2) {
     const imp = ps.find(p => !set.has(p.country)), keep = loc.concat(imp ? [imp] : []);
     const used = new Set(Object.values(g.players).map(p => p.tag)), gone = [];
     ps.filter(p => !keep.includes(p)).forEach(p => {
-      const np = makePlayer({ region, country: pick(pool), ovr: Math.round(ovr(p)), age: p.age, teamId: t.id, used });
+      const np = makePlayer({ region: t.region, country: pick(pool), ovr: Math.round(ovr(p)), age: p.age, teamId: t.id, used });
       np.gender = p.gender; np.look = Object.assign({}, randomLook(p.gender || 'm', np.country));
       g.players[np.id] = np;
       t.roster[t.roster.indexOf(p.id)] = np.id;
       p.teamId = null; p.until = 0; gone.push(p.tag);
     });
-    if (gone.length) out.push(`Two of three players in a lineup must be from ${homeName(t)}, so ${imp ? imp.tag + ' stays as your import and ' : ''}${gone.join(', ')} ${gone.length > 1 ? 'were' : 'was'} replaced by local players.`);
+    if (gone.length) out.push(`Two of three players in a lineup must be from ${place}, so ${imp ? imp.tag + ' stays as your import and ' : ''}${gone.join(', ')} ${gone.length > 1 ? 'were' : 'was'} replaced by local players.`);
   }
+}
+function relocateTeam(g, t, region, lg, div) {
+  if (!REGIONS.some(r => r.id === region)) return '';
+  const wasPro = t.league !== false, oldRegion = t.region;
+  div = div || (wasPro && region === oldRegion ? 'pro' : 'ch');
+  const L = LEAGUE[lg] && LEAGUE[lg].region === region ? LEAGUE[lg] : null;
+  if (div === 'pro' && wasPro && region === oldRegion) return '';
+  if (div === 'ch' && !wasPro && region === oldRegion && (!L || L.id === t.lg)) return '';
+  const out = [];
+  if (wasPro && (div !== 'pro' || region !== oldRegion)) {
+    const up = Object.values(g.teams).filter(x => x !== t && x.region === oldRegion && x.league === false && !x.open).sort((a, b) => b.prestige - a.prestige)[0];
+    if (up) { up.league = true; delete up.fresh; out.push(`${up.name} take your old Pro Circuit place in ${regionName(oldRegion)}.`); }
+  }
+  if (div === 'pro' && !(wasPro && region === oldRegion)) {
+    const down = Object.values(g.teams).filter(x => x !== t && x.region === region && x.league !== false).sort((a, b) => a.prestige - b.prestige)[0];
+    if (down) { down.league = false; down.chDrop = true; down.lg = bestLeague(down); out.push(`${down.name} drop to Challengers ${leagueName(down.lg)} to make room.`); }
+  }
+  t.region = region;
+  if (div === 'pro') { t.league = true; delete t.lg; delete t.fresh; out.unshift(`${t.name} now play the Pro Circuit in ${regionName(region)}.`); }
+  else {
+    t.league = false; t.lg = (L || leaguesOf(region).find(x => x.open) || leaguesOf(region)[0]).id;
+    if (div === 'q') { t.fresh = true; out.unshift(`${t.name} start without a league place: win the Challengers ${leagueName(t.lg)} qualifier to get in.`); }
+    else { delete t.fresh; out.unshift(`${t.name} now play Challengers ${leagueName(t.lg)}.`); }
+  }
+  if (div === 'pro') {
+    // Pro Circuit lineups: two of three players from the region
+    const set = REGION_SET[region], pool = REGIONS.find(r => r.id === region).countries;
+    fitRoster(g, t, set, pool, regionName(region), out);
+    return out.join(' ');
+  }
+  fitRoster(g, t, homeSet(t), LEAGUE[t.lg].pool, homeName(t), out);
   return out.join(' ');
 }
 
@@ -1196,7 +1221,7 @@ function newGame(scn, opts) {
     if (!ut.lg) ut.lg = bestLeague(ut);
   } else ut = g.teams[opts.teamId];
   ut.ai = false; ut.human = true;
-  const moved = !opts.own && opts.move ? relocateTeam(g, ut, opts.move.region, opts.move.lg) : '';
+  const moved = !opts.own && opts.move ? relocateTeam(g, ut, opts.move.region, opts.move.lg, opts.move.div) : '';
   g.userTid = ut.id;
   const mult = { easy: 1.5, normal: 1, hard: .65 }[g.diff];
   if (!opts.own) ut.cash = Math.round(ut.cash * mult / 1000) * 1000;
@@ -4559,7 +4584,7 @@ VIEWS.title = () => {
   const sl = slots(), last = sl[0];
   const scns = readIdx('rcm.scn.idx');
   const news = [
-    ['A chill guided tour', 'Dec 22nd, 2026', 'Loco the sloth shows new managers around the game. Replay it any time from Menu.'],
+    ['Tutorial and division choice', 'Dec 22nd, 2026', 'A short tutorial for new managers (Menu, Start tutorial). Pick any org and start it in the Pro Circuit, Challengers or the qualifiers.'],
     ['Every hero, a new look', 'Dec 22nd, 2026', 'All 67 heroes have their own original character art.'],
     ['New inbox', 'Dec 22nd, 2026', 'Messages with filters, coloured tags and a reading pane, plus skin tones and hair that follow each player\'s country.'],
     ['Real scenes', 'Dec 21st, 2026', 'Player nationalities follow the real scenes: Spain, DACH and France lead EMEA, Japan and Korea lead Asia-Pacific, Brazil leads South America. Teams have a home country.']
@@ -4670,28 +4695,39 @@ ACT.ngreg = d => { S.ng.region = d.v; S.ng.q = ''; render(); };
 ACT.ngdiv = d => { S.ng.div = d.v; S.ng.q = ''; render(); };
 ACT.ngteam = d => { S.ng.teamId = d.id; S.ng.move = null; render(); };
 // where the picked org will play: its own region and league unless the user moves it
+// where the picked org plays: any region, and the Pro Circuit, a Challengers league or the qualifiers
 function ngMove(t) {
-  const m = S.ng.move || {}, region = m.region || t.region, ch = t.league === false || region !== t.region;
+  const m = S.ng.move || {}, region = m.region || t.region, wasPro = t.league !== false;
+  const div = m.div || (wasPro ? 'pro' : 'ch');
   let lg = null;
-  if (ch) { const L = LEAGUE[m.lg]; lg = L && L.region === region ? L.id : region === t.region && t.lg ? t.lg : (leaguesOf(region).find(x => x.open) || leaguesOf(region)[0]).id; }
-  return { region, lg, ch, moved: region !== t.region || (ch && lg !== t.lg) };
+  if (div !== 'pro') { const L = LEAGUE[m.lg]; lg = L && L.region === region ? L.id : region === t.region && t.lg && LEAGUE[t.lg] && LEAGUE[t.lg].region === region ? t.lg : (leaguesOf(region).find(x => x.open) || leaguesOf(region)[0]).id; }
+  const moved = region !== t.region || (div === 'pro') !== wasPro || div === 'q' || (div === 'ch' && lg !== t.lg);
+  return { region, div, lg, ch: div !== 'pro', moved };
 }
 function whereCard(t, scn) {
-  const mv = ngMove(t), L = LEAGUE[mv.lg];
+  const mv = ngMove(t), L = LEAGUE[mv.lg], wasPro = t.league !== false;
   const set = mv.ch && L && !L.open ? L.set : REGION_SET[mv.region], place = mv.ch && L && !L.open ? L.name : regionName(mv.region);
   const ps = t.roster.map(id => scn.players[id]).filter(Boolean), loc = ps.filter(p => set.has(p.country)).length;
   const swaps = loc >= 2 ? 0 : ps.length - loc - 1;
+  const teams = Object.values(scn.teams);
   const notes = [];
-  if (!mv.moved) notes.push(`${esc(t.name)} play ${t.league !== false ? 'the Pro Circuit in ' + esc(regionName(t.region)) : 'Challengers ' + esc(leagueName(t.lg))}. Pick another region${t.league === false ? ' or league' : ''} to move them.`);
-  else {
-    if (t.league !== false && mv.region !== t.region) notes.push(`Pro Circuit places stay in their region, so ${esc(t.name)} start in Challengers ${esc(leagueName(mv.lg))}, and the strongest Challengers org in ${esc(regionName(t.region))} takes their Pro place.`);
-    else notes.push(`${esc(t.name)} play Challengers ${esc(leagueName(mv.lg))}.`);
+  if (mv.div === 'pro') notes.push(`${esc(t.name)} play the Pro Circuit in ${esc(regionName(mv.region))}.`);
+  else if (mv.div === 'ch') notes.push(`${esc(t.name)} play Challengers ${esc(leagueName(mv.lg))}.`);
+  else notes.push(`${esc(t.name)} start without a league place. Win the Challengers ${esc(leagueName(mv.lg))} qualifier in February to get into the league; if you miss, you try again next split.`);
+  if (mv.moved) {
+    if (mv.div === 'pro' && !(wasPro && mv.region === t.region)) { const down = teams.filter(x => x !== t && x.region === mv.region && x.league !== false).sort((a, b) => a.prestige - b.prestige)[0]; if (down) notes.push(`${esc(down.name)}, the weakest Pro team there, drop to Challengers to make room.`); }
+    if (wasPro && (mv.div !== 'pro' || mv.region !== t.region)) { const up = teams.filter(x => x !== t && x.region === t.region && x.league === false && !x.open).sort((a, b) => b.prestige - a.prestige)[0]; if (up) notes.push(`${esc(up.name)} take your Pro Circuit place in ${esc(regionName(t.region))}.`); }
     notes.push(swaps ? `Two of three players in a lineup must be from ${esc(place)}, so your best player from outside it stays as the one import and ${swaps} ${swaps > 1 ? 'players are' : 'player is'} replaced by local players of the same level.` : `The roster already fits: at least two players are from ${esc(place)}.`);
   }
-  return `<div class="card" style="margin-top:16px"><h3>Where ${esc(t.name)} play</h3><div class="row" style="align-items:flex-end">${seg('ngmreg', REGIONS.map(r => [r.id, r.id]), mv.region)}${mv.ch ? `<label class="field" style="min-width:260px">Challengers league<select data-c="ngmlg">${leaguesOf(mv.region).map(x => `<option value="${x.id}" ${x.id === mv.lg ? 'selected' : ''}>${esc(x.name)}${x.open ? ' (anyone from the region)' : ' (' + x.countries.map(countryName).join(', ') + ')'}</option>`).join('')}</select></label>` : ''}</div><p class="small muted" style="margin-bottom:0">${notes.join(' ')}</p></div>`;
+  return `<div class="card" style="margin-top:16px"><h3>Where ${esc(t.name)} play</h3>
+    <div class="row" style="align-items:flex-end;gap:12px;margin-top:8px"><div class="field">Region${seg('ngmreg', REGIONS.map(r => [r.id, r.id]), mv.region)}</div>
+    <div class="field">Division${seg('ngmdiv', [['pro', 'Pro Circuit'], ['ch', 'Challengers'], ['q', 'Qualifiers']], mv.div)}</div>
+    ${mv.ch ? `<label class="field" style="min-width:260px">Challengers league<select data-c="ngmlg">${leaguesOf(mv.region).map(x => `<option value="${x.id}" ${x.id === mv.lg ? 'selected' : ''}>${esc(x.name)}${x.open ? ' (anyone from the region)' : ' (' + x.countries.map(countryName).join(', ') + ')'}</option>`).join('')}</select></label>` : ''}</div>
+    <p class="small muted" style="margin-bottom:0">${notes.join(' ')}</p></div>`;
 }
-ACT.ngmreg = d => { S.ng.move = { region: d.v, lg: null }; render(); };
-ACT.ngmlg = (d, el) => { const t = S.ng.scn.teams[S.ng.teamId]; S.ng.move = { region: (S.ng.move && S.ng.move.region) || t.region, lg: el.value }; render(); };
+ACT.ngmreg = d => { const mv = S.ng.move || {}; S.ng.move = { region: d.v, div: mv.div, lg: null }; render(); };
+ACT.ngmdiv = d => { const mv = S.ng.move || {}; S.ng.move = { region: mv.region, div: d.v, lg: mv.lg }; render(); };
+ACT.ngmlg = (d, el) => { const t = S.ng.scn.teams[S.ng.teamId], mv = S.ng.move || {}; S.ng.move = { region: mv.region || t.region, div: mv.div, lg: el.value }; render(); };
 ACT.ngdiff = d => { S.ng.diff = d.v; render(); };
 ACT.ngsb = d => { S.ng.sandbox = d.v === '1'; render(); };
 ACT.ownbudget = d => { S.ng.own.budget = +d.v; render(); };
@@ -4714,7 +4750,7 @@ ACT.ngstart = () => {
   saveGame(true);
   render();
   toast('Career started. It autosaves every week.');
-  // first career on this device: Loco offers a quick tour
+  // first career on this device: the tutorial opens once
   if (!tourSeen()) setTimeout(() => { if (G && !S.tour) tourOpen(0); }, 600);
 };
 
@@ -5815,7 +5851,7 @@ VIEWS.menu = () => {
     <div class="row" style="margin-top:10px"><button class="btn pri" data-a="save">Save</button><button class="btn" data-a="saveas">Save as new slot</button></div>
     <div class="row" style="margin-top:10px"><button class="btn" data-a="export">Export save file</button><button class="btn" data-a="importsave">Import save</button></div>
     <p class="tiny muted">Autosave ${G.settings.autosave ? 'is on (every week)' : 'is off'}.</p></div>
-  <div class="card"><h3>Tour</h3><p class="small muted" style="margin:6px 0 12px">New here, or want a refresher? Loco the sloth can show you around in a couple of minutes.</p><button class="btn" data-a="tour">Take the tour</button></div>
+  <div class="card"><h3>Tutorial</h3><p class="small muted" style="margin:6px 0 12px">A short walkthrough of every screen and how a week works.</p><button class="btn" data-a="tour">Start tutorial</button></div>
   <div class="card"><h3>Cloud saves</h3><div id="cloudbox"><p class="muted small">Checking…</p></div></div>
   <div class="card"><h3>Settings</h3><div class="field">Play-by-play speed${seg('speed', [['slow', 'Slow'], ['normal', 'Normal'], ['fast', 'Fast'], ['instant', 'Instant']], G.settings.speed)}</div>
     <div class="field" style="margin-top:10px">Autosave${seg('autos', [['1', 'On'], ['0', 'Off']], G.settings.autosave ? '1' : '0')}</div>
@@ -6051,13 +6087,13 @@ function start(d) {
   if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {});
 }
 /* ===================== TOUR ===================== */
-// A chill guided tour with Loco, the moss sloth: each step opens a screen, highlights one part
-// of it and explains it in a sentence or two. Skip any time; replay it from Menu.
+// The tutorial: each step opens a screen, highlights one part of it and explains it in a sentence
+// or two. Skip any time; open it again from Menu.
 const TOUR = [
-  { v: 'home', title: 'Hey, I\'m Loco', text: 'I\'ll show you around. It only takes a couple of minutes, and there\'s no rush. You can skip any time and find this tour again in Menu.', first: true },
+  { v: 'home', title: 'Tutorial', text: 'This tutorial shows where everything is and how a week works. Use Next and Back to move through it, or Skip to close it. You can open it again from Menu.', first: true },
   { v: 'home', t: '#barinfo .bstats', title: 'Your org at a glance', text: 'Your team, your world ranking, today\'s date and your money. Keep an eye on the cash: salaries come out every month.' },
   { v: 'home', t: '#barinfo .bacts', title: 'Moving time forward', text: 'Advance plays one week. Sim… skips ahead several weeks at once. Both stop when you have a match or a decision to make, so you never miss anything.' },
-  { v: 'home', t: '#tabs', title: 'Where everything lives', text: 'These tabs hold the whole game. Let\'s take a quick look at each one.' },
+  { v: 'home', t: '#tabs', title: 'Sections', text: 'These tabs hold the whole game. The next steps go through each one.' },
   { v: 'home', t: '#view .fixture, #view .card', title: 'Home', text: 'Home shows this week: your next match, the latest news and anything that needs you.' },
   { v: 'squad', sub: ['squad', 'roster'], t: '#view table', title: 'Squad', text: 'Your players. The top three are your starters; use the arrows to change who plays. Click a name to see their stats, change their look or offer a new contract.' },
   { v: 'squad', sub: ['squad', 'roster'], t: '#view .panel', title: 'Registration', text: 'Before each split your first three eligible players get registered. This box tells you who\'s in and when it locks.' },
@@ -6068,8 +6104,8 @@ const TOUR = [
   { v: 'club', sub: ['club', 'spons'], t: '#view .grid', title: 'Club & sponsors', text: 'Your money lives here. Sponsors pay every month, one per industry. Your owner\'s goals are in the Owner tab.' },
   { v: 'stats', sub: ['stats', 'meta'], t: '#view .subtabs', title: 'Stats & the meta', text: 'Leaders, records and the hero tier list. The meta shifts every season, so have a look before a big draft.' },
   { v: 'inbox', t: '#view .jmsgs', title: 'Inbox', text: 'Offers, news from your staff and decisions land here. Answer them yourself, or switch on Auto-decide and let your staff handle it.' },
-  { v: 'menu', t: '#view .grid', title: 'Menu', text: 'Save, export your save file, change settings, and replay this tour whenever you like.' },
-  { v: 'home', title: 'You\'re all set', text: 'A good first week: check your starters in Squad, sign a sponsor from your Inbox, then press Advance. Take it easy and have fun!', last: true }
+  { v: 'menu', t: '#view .grid', title: 'Menu', text: 'Save, export your save file, change settings, and open this tutorial again.' },
+  { v: 'home', title: 'Ready to play', text: 'A good first week: check your starters in Squad, sign a sponsor from your Inbox, then press Advance.', last: true }
 ];
 const TOUR_KEY = 'bbm.tourSeen';
 const tourSeen = () => { try { return !!localStorage.getItem(TOUR_KEY); } catch (e) { return !!S.tourSeen; } };
@@ -6100,9 +6136,9 @@ function tourGo() {
   if (st.v && (S.view !== st.v || st.sub)) { S.view = st.v; window.scrollTo(0, 0); render(); }
   else if (!st.t) window.scrollTo(0, 0);
   const el = tourEl(), card = el.querySelector('.tcard'), n = TOUR.length;
-  card.innerHTML = `<div class="who"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true">${HERO_ART.moss('#386641', '#f2e8cf')}</svg><div><b>Loco</b><div class="tiny muted">${st.first || st.last ? 'Your guide' : `Tour · ${S.tour.i} of ${n - 2}`}</div></div></div>
+  card.innerHTML = `<div class="tiny muted">Tutorial${st.first || st.last ? '' : ` · Step ${S.tour.i} of ${n - 2}`}</div>
     <h3 id="tourttl">${esc(st.title)}</h3><p>${esc(st.text)}</p>
-    <div class="row sp"><div class="row">${st.first ? '' : '<button class="btn sm ghost" data-a="tback">Back</button>'}<button class="btn sm pri" data-a="tnext">${st.first ? 'Show me around' : st.last ? 'Let\'s play' : 'Next'}</button></div>${st.last ? '' : `<button class="tskip" data-a="tskip">${st.first ? 'Maybe later' : 'Skip tour'}</button>`}</div>
+    <div class="row sp"><div class="row">${st.first ? '' : '<button class="btn sm ghost" data-a="tback">Back</button>'}<button class="btn sm pri" data-a="tnext">${st.first ? 'Start' : st.last ? 'Start playing' : 'Next'}</button></div>${st.last ? '' : `<button class="tskip" data-a="tskip">${st.first ? 'Not now' : 'Skip'}</button>`}</div>
     <div class="tdots" aria-hidden="true">${TOUR.map((_, k) => `<i class="${k === S.tour.i ? 'on' : k < S.tour.i ? 'done' : ''}"></i>`).join('')}</div>`;
   requestAnimationFrame(() => { tourPlace(true); const b = card.querySelector('[data-a=tnext]'); if (b) b.focus({ preventScroll: true }); });
 }
@@ -6137,9 +6173,9 @@ function tourPlace(scroll) {
   card.style.cssText = `left:${cx}px;top:${cy}px`;
 }
 ACT.tour = () => tourOpen(0);
-ACT.tnext = () => { if (!S.tour) return; if (S.tour.i >= TOUR.length - 1) { tourEnd(); S.view = 'home'; render(); toast('Enjoy the game. Loco is in Menu if you need him.'); return; } S.tour.i++; tourGo(); };
+ACT.tnext = () => { if (!S.tour) return; if (S.tour.i >= TOUR.length - 1) { tourEnd(); S.view = 'home'; render(); toast('Tutorial finished. You can open it again from Menu.'); return; } S.tour.i++; tourGo(); };
 ACT.tback = () => { if (!S.tour || S.tour.i <= 0) return; S.tour.i--; tourGo(); };
-ACT.tskip = () => { const first = S.tour && S.tour.i === 0; tourEnd(); toast(first ? 'No problem. The tour is in Menu whenever you want it.' : 'Tour closed. You can replay it from Menu.'); };
+ACT.tskip = () => { const first = S.tour && S.tour.i === 0; tourEnd(); toast('Tutorial closed. You can open it again from Menu.'); };
 document.addEventListener('keydown', e => {
   if (!S.tour) return;
   if (e.key === 'Escape') { e.preventDefault(); ACT.tskip(); }
