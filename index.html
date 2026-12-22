@@ -1133,8 +1133,8 @@ function hslHex(h, s, l) {
 // region starts in that region's Challengers, and its old Pro place goes to the strongest Challengers org back home.
 // The roster keeps its locals and its best other player (the one import a lineup allows); the rest are replaced by
 // local players of the same level, and the players let go become free agents. Returns a line for the welcome message.
-// Put the user's org where they chose at the start: div 'pro' (Pro Circuit), 'ch' (a Challengers
-// league) or 'q' (no league place yet: win the league qualifier first). Pro places stay 8 per region:
+// Put the user's org where they chose at the start: div 'pro' (Tier 1, the Pro Circuit) or 'ch'
+// (a Challengers league). Tier 1 places stay 8 per region:
 // leaving one promotes the best Challengers org there, taking one drops the weakest Pro team.
 // two of three players in a lineup must be local: keep the locals and the best import, replace the rest
 function fitRoster(g, t, set, pool, place, out) {
@@ -1163,18 +1163,17 @@ function relocateTeam(g, t, region, lg, div) {
   const out = [];
   if (wasPro && (div !== 'pro' || region !== oldRegion)) {
     const up = Object.values(g.teams).filter(x => x !== t && x.region === oldRegion && x.league === false && !x.open).sort((a, b) => b.prestige - a.prestige)[0];
-    if (up) { up.league = true; delete up.fresh; out.push(`${up.name} take your old Pro Circuit place in ${regionName(oldRegion)}.`); }
+    if (up) { up.league = true; delete up.fresh; out.push(`${up.name} take your old Tier 1 place in ${regionName(oldRegion)}.`); }
   }
   if (div === 'pro' && !(wasPro && region === oldRegion)) {
     const down = Object.values(g.teams).filter(x => x !== t && x.region === region && x.league !== false).sort((a, b) => a.prestige - b.prestige)[0];
     if (down) { down.league = false; down.chDrop = true; down.lg = bestLeague(down); out.push(`${down.name} drop to Challengers ${leagueName(down.lg)} to make room.`); }
   }
   t.region = region;
-  if (div === 'pro') { t.league = true; delete t.lg; delete t.fresh; out.unshift(`${t.name} now play the Pro Circuit in ${regionName(region)}.`); }
+  if (div === 'pro') { t.league = true; delete t.lg; delete t.fresh; out.unshift(`${t.name} now play Tier 1 in ${regionName(region)}.`); }
   else {
     t.league = false; t.lg = (L || leaguesOf(region).find(x => x.open) || leaguesOf(region)[0]).id;
-    if (div === 'q') { t.fresh = true; out.unshift(`${t.name} start without a league place: win the Challengers ${leagueName(t.lg)} qualifier to get in.`); }
-    else { delete t.fresh; out.unshift(`${t.name} now play Challengers ${leagueName(t.lg)}.`); }
+    delete t.fresh; out.unshift(`${t.name} now play Challengers ${leagueName(t.lg)}.`);
   }
   if (div === 'pro') {
     // Pro Circuit lineups: two of three players from the region
@@ -4584,7 +4583,7 @@ VIEWS.title = () => {
   const sl = slots(), last = sl[0];
   const scns = readIdx('rcm.scn.idx');
   const news = [
-    ['Tutorial and division choice', 'Dec 22nd, 2026', 'A short tutorial for new managers (Menu, Start tutorial). Pick any org and start it in the Pro Circuit, Challengers or the qualifiers.'],
+    ['Tutorial and division choice', 'Dec 22nd, 2026', 'A short tutorial for new managers (Menu, Start tutorial). Pick any org and start it in Tier 1 or Challengers, in any region.'],
     ['Every hero, a new look', 'Dec 22nd, 2026', 'All 67 heroes have their own original character art.'],
     ['New inbox', 'Dec 22nd, 2026', 'Messages with filters, coloured tags and a reading pane, plus skin tones and hair that follow each player\'s country.'],
     ['Real scenes', 'Dec 21st, 2026', 'Player nationalities follow the real scenes: Spain, DACH and France lead EMEA, Japan and Korea lead Asia-Pacific, Brazil leads South America. Teams have a home country.']
@@ -4659,7 +4658,7 @@ VIEWS.newgame = () => {
   const o = ng.own;
   return `<div class="row sp"><div><h2>${esc(scn.name)}</h2><p class="muted">${esc(scn.desc || '')}</p></div><button class="btn ghost" data-a="newgame">Change world</button></div>
   <div class="row" style="margin:12px 0">${seg('ngmode', [['pick', 'Manage a team'], ['own', 'Found your own org']], ng.mode)}</div>
-  ${ng.mode === 'pick' ? `<div class="row" style="margin-bottom:12px">${seg('ngdiv', [['pro', 'Pro Circuit'], ['ch', 'Challengers'], ['all', 'All']], div)}${seg('ngreg', [['all', 'All']].concat(REGIONS.map(r => [r.id, r.id])), ng.region)}<input class="ngsearch" type="search" data-i="ngq" value="${esc(ng.q || '')}" placeholder="Search orgs by name or tag" aria-label="Search orgs"></div>
+  ${ng.mode === 'pick' ? `<div class="row" style="margin-bottom:12px">${seg('ngdiv', [['pro', 'Tier 1'], ['ch', 'Challengers'], ['all', 'All']], div)}${seg('ngreg', [['all', 'All']].concat(REGIONS.map(r => [r.id, r.id])), ng.region)}<input class="ngsearch" type="search" data-i="ngq" value="${esc(ng.q || '')}" placeholder="Search orgs by name or tag" aria-label="Search orgs"></div>
   <p class="small muted">${div === 'ch' ? 'Challengers teams play one of twelve leagues (France, DACH, South Europe, Türkiye, EMEA Open, Japan, Korea, Asia-Pacific Open, NA East, NA West, Brazil, South America). Top four of each league play its playoffs; the league qualifiers meet at the regional Challenger Finals, where two Pro Circuit places are up for grabs.' : 'Pro Circuit teams play two group stages, mid-split playoffs and playoffs each split, with the Rumble Cup and World Finals on top. 7th and 8th in each split defend their place at the Challenger Finals.'}</p>
   <div id="ngteams">${ngTeamGrid(ng)}</div>${ng.teamId && scn.teams[ng.teamId] ? whereCard(scn.teams[ng.teamId], scn) : ''}` :
     `<div class="card grid g2"><div class="grid" style="gap:10px">
@@ -4698,10 +4697,10 @@ ACT.ngteam = d => { S.ng.teamId = d.id; S.ng.move = null; render(); };
 // where the picked org plays: any region, and the Pro Circuit, a Challengers league or the qualifiers
 function ngMove(t) {
   const m = S.ng.move || {}, region = m.region || t.region, wasPro = t.league !== false;
-  const div = m.div || (wasPro ? 'pro' : 'ch');
+  const div = m.div === 'pro' || m.div === 'ch' ? m.div : (wasPro ? 'pro' : 'ch');
   let lg = null;
   if (div !== 'pro') { const L = LEAGUE[m.lg]; lg = L && L.region === region ? L.id : region === t.region && t.lg && LEAGUE[t.lg] && LEAGUE[t.lg].region === region ? t.lg : (leaguesOf(region).find(x => x.open) || leaguesOf(region)[0]).id; }
-  const moved = region !== t.region || (div === 'pro') !== wasPro || div === 'q' || (div === 'ch' && lg !== t.lg);
+  const moved = region !== t.region || (div === 'pro') !== wasPro || (div === 'ch' && lg !== t.lg);
   return { region, div, lg, ch: div !== 'pro', moved };
 }
 function whereCard(t, scn) {
@@ -4711,17 +4710,16 @@ function whereCard(t, scn) {
   const swaps = loc >= 2 ? 0 : ps.length - loc - 1;
   const teams = Object.values(scn.teams);
   const notes = [];
-  if (mv.div === 'pro') notes.push(`${esc(t.name)} play the Pro Circuit in ${esc(regionName(mv.region))}.`);
-  else if (mv.div === 'ch') notes.push(`${esc(t.name)} play Challengers ${esc(leagueName(mv.lg))}.`);
-  else notes.push(`${esc(t.name)} start without a league place. Win the Challengers ${esc(leagueName(mv.lg))} qualifier in February to get into the league; if you miss, you try again next split.`);
+  if (mv.div === 'pro') notes.push(`${esc(t.name)} play Tier 1 in ${esc(regionName(mv.region))}.`);
+  else notes.push(`${esc(t.name)} play Challengers ${esc(leagueName(mv.lg))}.`);
   if (mv.moved) {
-    if (mv.div === 'pro' && !(wasPro && mv.region === t.region)) { const down = teams.filter(x => x !== t && x.region === mv.region && x.league !== false).sort((a, b) => a.prestige - b.prestige)[0]; if (down) notes.push(`${esc(down.name)}, the weakest Pro team there, drop to Challengers to make room.`); }
-    if (wasPro && (mv.div !== 'pro' || mv.region !== t.region)) { const up = teams.filter(x => x !== t && x.region === t.region && x.league === false && !x.open).sort((a, b) => b.prestige - a.prestige)[0]; if (up) notes.push(`${esc(up.name)} take your Pro Circuit place in ${esc(regionName(t.region))}.`); }
+    if (mv.div === 'pro' && !(wasPro && mv.region === t.region)) { const down = teams.filter(x => x !== t && x.region === mv.region && x.league !== false).sort((a, b) => a.prestige - b.prestige)[0]; if (down) notes.push(`${esc(down.name)}, the weakest Tier 1 team there, drop to Challengers to make room.`); }
+    if (wasPro && (mv.div !== 'pro' || mv.region !== t.region)) { const up = teams.filter(x => x !== t && x.region === t.region && x.league === false && !x.open).sort((a, b) => b.prestige - a.prestige)[0]; if (up) notes.push(`${esc(up.name)} take your Tier 1 place in ${esc(regionName(t.region))}.`); }
     notes.push(swaps ? `Two of three players in a lineup must be from ${esc(place)}, so your best player from outside it stays as the one import and ${swaps} ${swaps > 1 ? 'players are' : 'player is'} replaced by local players of the same level.` : `The roster already fits: at least two players are from ${esc(place)}.`);
   }
   return `<div class="card" style="margin-top:16px"><h3>Where ${esc(t.name)} play</h3>
     <div class="row" style="align-items:flex-end;gap:12px;margin-top:8px"><div class="field">Region${seg('ngmreg', REGIONS.map(r => [r.id, r.id]), mv.region)}</div>
-    <div class="field">Division${seg('ngmdiv', [['pro', 'Pro Circuit'], ['ch', 'Challengers'], ['q', 'Qualifiers']], mv.div)}</div>
+    <div class="field">Division${seg('ngmdiv', [['pro', 'Tier 1'], ['ch', 'Challengers']], mv.div)}</div>
     ${mv.ch ? `<label class="field" style="min-width:260px">Challengers league<select data-c="ngmlg">${leaguesOf(mv.region).map(x => `<option value="${x.id}" ${x.id === mv.lg ? 'selected' : ''}>${esc(x.name)}${x.open ? ' (anyone from the region)' : ' (' + x.countries.map(countryName).join(', ') + ')'}</option>`).join('')}</select></label>` : ''}</div>
     <p class="small muted" style="margin-bottom:0">${notes.join(' ')}</p></div>`;
 }
